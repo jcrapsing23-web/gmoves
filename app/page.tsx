@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { User, Phone, MapPin, Package, Utensils, ShoppingBag, CreditCard, FileText, CheckCircle2 } from 'lucide-react'
+import { User, Phone, MapPin, Package, Utensils, ShoppingBag, CreditCard, FileText, CheckCircle2, History } from 'lucide-react'
+import Link from 'next/link'
 
 export default function Home() {
   const [formData, setFormData] = useState({
@@ -13,13 +14,21 @@ export default function Home() {
   const [file, setFile] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [showToast, setShowToast] = useState<{type: 'success' | 'error', msg: string} | null>(null)
+  const [recentOrders, setRecentOrders] = useState<string[]>([])
 
-  // PWA Manifest Link
   useEffect(() => {
+    // PWA Manifest Link
     const link = document.createElement('link');
     link.rel = 'manifest';
     link.href = '/manifest-customer.json';
     document.head.appendChild(link);
+
+    // Load recent orders from local storage
+    const saved = localStorage.getItem('gmoves_recent_orders')
+    if (saved) {
+      setRecentOrders(JSON.parse(saved))
+    }
+
     return () => { document.head.removeChild(link); };
   }, []);
 
@@ -47,6 +56,13 @@ export default function Home() {
       const data = await res.json()
       if (res.ok) {
         setShowToast({ type: 'success', msg: `Success! Tracking Code: ${data.order.code}` })
+        
+        // Save the new code to local storage
+        const newCode = data.order.code
+        const updatedRecent = [newCode, ...recentOrders.filter(c => c !== newCode)].slice(0, 5) // Keep last 5
+        setRecentOrders(updatedRecent)
+        localStorage.setItem('gmoves_recent_orders', JSON.stringify(updatedRecent))
+
         setFormData({
           customer_name: '', customer_phone: '', type: 'food',
           pickup_address: '', dropoff_address: '', area: 'city', payment_method: 'cash', notes: '',
@@ -87,7 +103,24 @@ export default function Home() {
       </div>
 
       <div className="max-w-md mx-auto px-4 -mt-10 relative z-20">
-        <div className="bg-white rounded-3xl shadow-xl shadow-green-900/5 p-6 sm:p-8 border border-gray-100 animate-fade-in-up">
+        
+        {/* RECENT ORDERS SECTION */}
+        {recentOrders.length > 0 && (
+          <div className="bg-white rounded-3xl shadow-lg shadow-green-900/5 p-5 mb-4 border border-gray-100 flex items-center gap-3 overflow-x-auto animate-fade-in-up">
+             <div className="bg-green-50 p-2 rounded-full text-[#00A83E] shrink-0">
+               <History size={20} />
+             </div>
+             <div className="flex gap-2">
+                {recentOrders.map(code => (
+                  <Link href={`/track?code=${code}`} key={code} className="shrink-0 bg-gray-50 border border-gray-200 text-[#00A83E] font-bold text-sm px-4 py-2 rounded-xl hover:bg-green-50 transition-colors">
+                    {code}
+                  </Link>
+                ))}
+             </div>
+          </div>
+        )}
+
+        <div className="bg-white rounded-3xl shadow-xl shadow-green-900/5 p-6 sm:p-8 border border-gray-100">
           <form onSubmit={handleSubmit} className="space-y-6">
             
             <div className="space-y-4">
