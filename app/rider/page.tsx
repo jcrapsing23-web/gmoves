@@ -22,6 +22,16 @@ export default function RiderDashboard() {
     setLoading(false)
   }
 
+  // PWA Manifest Link
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = '/manifest-rider.json';
+    document.head.appendChild(link);
+    return () => { document.head.removeChild(link); };
+  }, []);
+
+  // Check User and Fetch Orders
   useEffect(() => {
     const checkUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
@@ -35,6 +45,7 @@ export default function RiderDashboard() {
     checkUser()
   }, [router])
 
+  // Realtime Listener
   useEffect(() => {
     if (!user) return
     const channel = supabase.channel('rider-live')
@@ -72,7 +83,6 @@ export default function RiderDashboard() {
     <main className="min-h-screen bg-gradient-to-b from-[#F0FDF4] to-[#DCFCE7] p-4 font-sans pb-24">
       <div className="max-w-md mx-auto">
         
-        {/* Header */}
         <div className="flex justify-between items-center mb-8 bg-white/80 backdrop-blur-md p-4 rounded-3xl shadow-sm border border-white">
           <div>
             <h1 className="text-xl font-extrabold text-gray-900">Hello, Rider!</h1>
@@ -94,7 +104,6 @@ export default function RiderDashboard() {
             {orders.map((order) => (
               <div key={order.id} className="bg-white rounded-3xl shadow-lg shadow-green-900/5 overflow-hidden border border-gray-100 relative">
                 
-                {/* Status Stripe */}
                 <div className={`h-2 w-full ${order.status === 'assigned' ? 'bg-[#FF7A00]' : 'bg-[#00A83E]'}`}></div>
 
                 <div className="p-6">
@@ -108,7 +117,6 @@ export default function RiderDashboard() {
                     </span>
                   </div>
                   
-                  {/* Route Timeline */}
                   <div className="relative pl-6 mb-6">
                     <div className="absolute left-[9px] top-2 bottom-2 w-0.5 bg-gray-200"></div>
                     <div className="relative mb-6">

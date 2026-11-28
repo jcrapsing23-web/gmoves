@@ -9,8 +9,14 @@ const inter = Inter({
 export const metadata = {
   title: 'Gmoves Delivery',
   description: 'Fast and reliable delivery in Masbate.',
-  manifest: '/manifest.json',
+}
+
+export const viewport = {
   themeColor: '#00A83E',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 }
 
 export default function RootLayout({
@@ -20,7 +26,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} bg-[#F0FDF4] text-[#111827] antialiased`}>
+      {/* Added overscroll-none and a solid green background to fix the black space */}
+      <body className={`${inter.className} bg-[#F0FDF4] overscroll-none text-[#111827] antialiased`}>
         {children}
       </body>
     </html>

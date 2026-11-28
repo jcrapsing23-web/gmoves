@@ -8,7 +8,7 @@ export default function AdminDashboard() {
   const [orders, setOrders] = useState<any[]>([])
   const [riders, setRiders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [searchTerm, setSearchTerm] = useState('') // <-- ADDED SEARCH STATE
+  const [searchTerm, setSearchTerm] = useState('')
 
   const fetchOrders = async () => {
     const res = await fetch('/api/admin/orders')
@@ -22,6 +22,15 @@ export default function AdminDashboard() {
     const data = await res.json()
     if (data.riders) setRiders(data.riders)
   }
+
+  // PWA Manifest Link
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = '/manifest-admin.json';
+    document.head.appendChild(link);
+    return () => { document.head.removeChild(link); };
+  }, []);
 
   useEffect(() => {
     fetchOrders()
@@ -78,13 +87,11 @@ export default function AdminDashboard() {
     return 'bg-gray-100 text-gray-600'
   }
 
-  // Stats calculation
   const totalOrders = orders.length
   const activeOrders = orders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled').length
   const deliveredOrders = orders.filter(o => o.status === 'delivered').length
   const totalEarnings = orders.filter(o => o.status === 'delivered').reduce((sum, o) => sum + (Number(o.fee) || 0), 0)
 
-  // Filter logic for the search bar
   const filteredOrders = orders.filter(order => 
     order.code.toLowerCase().includes(searchTerm.toLowerCase()) || 
     order.customer_name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -94,7 +101,6 @@ export default function AdminDashboard() {
     <main className="min-h-screen bg-[#F0FDF4] p-4 sm:p-8 font-sans">
       <div className="max-w-[1400px] mx-auto">
         
-        {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 bg-white p-5 rounded-3xl shadow-sm border border-gray-100 gap-4">
           <div className="flex items-center gap-4">
             <img src="/logo.png" alt="Gmoves Logo" className="w-12 drop-shadow-sm" />
@@ -108,7 +114,6 @@ export default function AdminDashboard() {
               <RefreshCw size={18} /> Sync
             </button>
             
-            {/* Updated Search Bar */}
             <div className="relative flex-1 sm:w-72">
               <input 
                 type="text" 
@@ -122,7 +127,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Stats Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 flex items-center gap-4">
             <div className="bg-blue-50 p-3 rounded-2xl text-blue-600"><BarChart3 size={24} /></div>
@@ -142,7 +146,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Table */}
         {loading ? (
           <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 flex justify-center"><p className="animate-pulse font-bold text-gray-400">Loading orders...</p></div>
         ) : (
@@ -162,25 +165,20 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  
-                  {/* APPLIED FILTER HERE */}
                   {filteredOrders.map((order) => (
                     <tr key={order.id} className="hover:bg-[#F0FDF4] transition-colors group">
-                      
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
                           <Package size={16} className="text-[#00A83E]" />
                           <span className="font-extrabold text-[#00A83E] text-base">{order.code}</span>
                         </div>
                       </td>
-
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <span className="font-bold text-gray-900">{order.customer_name}</span>
                           <span className="text-gray-500 text-xs">{order.customer_phone}</span>
                         </div>
                       </td>
-
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <span className="font-medium text-gray-800 flex items-center gap-1">
@@ -190,13 +188,11 @@ export default function AdminDashboard() {
                           {order.notes && <div className="mt-1 text-xs text-[#FF7A00] bg-orange-50 px-2 py-0.5 rounded truncate max-w-[150px]" title={order.notes}>📝 {order.notes}</div>}
                         </div>
                       </td>
-
                       <td className="px-6 py-4">
                         <span className={`px-3 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${getStatusStyle(order.status)}`}>
                           {order.status.replace('_', ' ')}
                         </span>
                       </td>
-
                       <td className="px-6 py-4">
                         {order.status === 'new' ? (
                           <select onChange={(e) => assignRider(order.id, e.target.value)} className="border border-gray-200 rounded-xl p-2 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#00A83E] font-medium" defaultValue="">
@@ -207,7 +203,6 @@ export default function AdminDashboard() {
                           <span className="text-gray-400 text-xs font-bold uppercase flex items-center gap-1"><User size={14} /> Assigned</span>
                         )}
                       </td>
-
                       <td className="px-6 py-4">
                         <div className="relative w-24">
                           <span className="absolute left-3 top-2 text-gray-400 font-bold">₱</span>
@@ -215,7 +210,6 @@ export default function AdminDashboard() {
                             className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-7 p-2 text-sm text-gray-900 font-extrabold focus:outline-none focus:ring-2 focus:ring-[#00A83E] transition-all" />
                         </div>
                       </td>
-
                       <td className="px-6 py-4">
                         {order.proof_url ? (
                           <a href={order.proof_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[#00A83E] underline text-sm font-bold hover:text-[#007A2C]">
@@ -223,13 +217,11 @@ export default function AdminDashboard() {
                           </a>
                         ) : <span className="text-gray-300 text-xs font-bold">None</span>}
                       </td>
-
                       <td className="px-6 py-4 text-right space-x-2">
                         {order.status === 'assigned' && <button onClick={() => updateStatus(order.id, 'picked_up')} className="bg-purple-500 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-purple-600 transition-colors shadow-sm active:scale-95">Picked Up</button>}
                         {order.status === 'picked_up' && <button onClick={() => updateStatus(order.id, 'delivered')} className="bg-[#00A83E] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#007A2C] transition-colors shadow-sm active:scale-95">Deliver</button>}
                         {order.status === 'delivered' && <span className="text-[#00A83E] font-extrabold text-xs bg-green-50 px-3 py-1.5 rounded-xl border border-green-200">Completed</span>}
                       </td>
-
                     </tr>
                   ))}
                 </tbody>
