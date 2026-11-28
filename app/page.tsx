@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { User, Phone, MapPin, Package, Utensils, ShoppingBag, CreditCard, FileText, CheckCircle2, History } from 'lucide-react'
+import { User, Phone, MapPin, Package, Utensils, ShoppingBag, CreditCard, FileText, CheckCircle2, History, Search } from 'lucide-react'
 import Link from 'next/link'
 
 export default function Home() {
@@ -17,13 +17,11 @@ export default function Home() {
   const [recentOrders, setRecentOrders] = useState<string[]>([])
 
   useEffect(() => {
-    // PWA Manifest Link
     const link = document.createElement('link');
     link.rel = 'manifest';
     link.href = '/manifest-customer.json';
     document.head.appendChild(link);
 
-    // Load recent orders from local storage
     const saved = localStorage.getItem('gmoves_recent_orders')
     if (saved) {
       setRecentOrders(JSON.parse(saved))
@@ -57,9 +55,8 @@ export default function Home() {
       if (res.ok) {
         setShowToast({ type: 'success', msg: `Success! Tracking Code: ${data.order.code}` })
         
-        // Save the new code to local storage
         const newCode = data.order.code
-        const updatedRecent = [newCode, ...recentOrders.filter(c => c !== newCode)].slice(0, 5) // Keep last 5
+        const updatedRecent = [newCode, ...recentOrders.filter(c => c !== newCode)].slice(0, 5)
         setRecentOrders(updatedRecent)
         localStorage.setItem('gmoves_recent_orders', JSON.stringify(updatedRecent))
 
@@ -86,7 +83,7 @@ export default function Home() {
   ]
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] pb-24 font-sans">
+    <main className="min-h-screen bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] pb-24 font-sans relative">
       
       {showToast && (
         <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 font-bold text-white transition-all animate-bounce ${showToast.type === 'success' ? 'bg-[#00A83E]' : 'bg-red-500'}`}>
@@ -104,9 +101,8 @@ export default function Home() {
 
       <div className="max-w-md mx-auto px-4 -mt-10 relative z-20">
         
-        {/* RECENT ORDERS SECTION */}
         {recentOrders.length > 0 && (
-          <div className="bg-white rounded-3xl shadow-lg shadow-green-900/5 p-5 mb-4 border border-gray-100 flex items-center gap-3 overflow-x-auto animate-fade-in-up">
+          <div className="bg-white rounded-3xl shadow-lg shadow-green-900/5 p-5 mb-4 border border-gray-100 flex items-center gap-3 overflow-x-auto">
              <div className="bg-green-50 p-2 rounded-full text-[#00A83E] shrink-0">
                <History size={20} />
              </div>
@@ -122,7 +118,6 @@ export default function Home() {
 
         <div className="bg-white rounded-3xl shadow-xl shadow-green-900/5 p-6 sm:p-8 border border-gray-100">
           <form onSubmit={handleSubmit} className="space-y-6">
-            
             <div className="space-y-4">
               <h2 className="text-xs font-extrabold text-gray-400 uppercase tracking-widest mb-4">1. Your Details</h2>
               <div className="relative">
@@ -193,10 +188,15 @@ export default function Home() {
                 value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} />
             </div>
 
-            <div className="pt-4">
+            <div className="pt-4 space-y-3">
               <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-[#FFC400] to-[#FFA800] text-black p-4 rounded-2xl shadow-lg shadow-[#FFC400]/30 hover:-translate-y-1 hover:shadow-[#FFC400]/50 active:scale-[0.98] font-extrabold text-lg transition-all disabled:opacity-70 flex justify-center items-center gap-2">
                 {loading ? 'Processing...' : 'Submit Order 🛵'}
               </button>
+              
+              {/* NEW TRACK ORDER BUTTON */}
+              <Link href="/track" className="w-full bg-white border-2 border-[#00A83E] text-[#00A83E] p-4 rounded-2xl font-extrabold text-lg transition-all flex justify-center items-center gap-2 hover:bg-green-50">
+                <Search size={20} /> Track an Order
+              </Link>
             </div>
           </form>
         </div>

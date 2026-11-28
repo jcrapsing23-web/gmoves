@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Package, User, MapPin, Receipt, RefreshCw, BarChart3, TrendingUp, DollarSign, Clock } from 'lucide-react'
+import { Package, User, MapPin, Receipt, RefreshCw, BarChart3, TrendingUp, DollarSign, Clock, Map } from 'lucide-react'
 
 export default function AdminDashboard() {
   const [orders, setOrders] = useState<any[]>([])
@@ -23,7 +23,6 @@ export default function AdminDashboard() {
     if (data.riders) setRiders(data.riders)
   }
 
-  // PWA Manifest Link
   useEffect(() => {
     const link = document.createElement('link');
     link.rel = 'manifest';
@@ -41,15 +40,11 @@ export default function AdminDashboard() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders' },
-        (payload) => {
-          fetchOrders()
-        }
+        (payload) => { fetchOrders() }
       )
       .subscribe()
 
-    return () => {
-      supabase.removeChannel(channel)
-    }
+    return () => { supabase.removeChannel(channel) }
   }, [])
 
   const assignRider = async (orderId: number, riderId: string) => {
@@ -115,13 +110,7 @@ export default function AdminDashboard() {
             </button>
             
             <div className="relative flex-1 sm:w-72">
-              <input 
-                type="text" 
-                placeholder="Search code or name..." 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] transition-all" 
-              />
+              <input type="text" placeholder="Search code or name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] transition-all" />
               <BarChart3 size={18} className="absolute left-3 top-3 text-gray-400" />
             </div>
           </div>
@@ -167,33 +156,49 @@ export default function AdminDashboard() {
                 <tbody className="divide-y divide-gray-100">
                   {filteredOrders.map((order) => (
                     <tr key={order.id} className="hover:bg-[#F0FDF4] transition-colors group">
-                      <td className="px-6 py-4">
+                      
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <Package size={16} className="text-[#00A83E]" />
                           <span className="font-extrabold text-[#00A83E] text-base">{order.code}</span>
                         </div>
                       </td>
+
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
                           <span className="font-bold text-gray-900">{order.customer_name}</span>
                           <span className="text-gray-500 text-xs">{order.customer_phone}</span>
                         </div>
                       </td>
+
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          <span className="font-medium text-gray-800 flex items-center gap-1">
-                            <MapPin size={14} className="text-[#FF7A00]"/> {order.dropoff_address}
-                          </span>
+                          <div className="flex items-center gap-1">
+                            <span className="font-medium text-gray-800 flex items-center gap-1 whitespace-nowrap">
+                              <MapPin size={14} className="text-[#FF7A00]"/> {order.dropoff_address}
+                            </span>
+                            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.dropoff_address + ', Masbate')}`} target="_blank" rel="noreferrer" className="text-blue-500 hover:text-blue-700 ml-1">
+                              <Map size={14} />
+                            </a>
+                          </div>
                           <span className="text-gray-500 text-[10px] uppercase font-bold ml-5">{order.area}</span>
-                          {order.notes && <div className="mt-1 text-xs text-[#FF7A00] bg-orange-50 px-2 py-0.5 rounded truncate max-w-[150px]" title={order.notes}>📝 {order.notes}</div>}
+                          
+                          {/* FIXED: Long notes now wrap */}
+                          {order.notes && (
+                            <div className="mt-1 text-xs text-[#FF7A00] bg-orange-50 px-2 py-1 rounded-md max-w-[200px] break-all whitespace-pre-wrap cursor-help" title={order.notes}>
+                              📝 {order.notes}
+                            </div>
+                          )}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-3 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${getStatusStyle(order.status)}`}>
                           {order.status.replace('_', ' ')}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+
+                      <td className="px-6 py-4 whitespace-nowrap">
                         {order.status === 'new' ? (
                           <select onChange={(e) => assignRider(order.id, e.target.value)} className="border border-gray-200 rounded-xl p-2 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#00A83E] font-medium" defaultValue="">
                             <option value="" disabled>Select Rider...</option>
@@ -203,25 +208,29 @@ export default function AdminDashboard() {
                           <span className="text-gray-400 text-xs font-bold uppercase flex items-center gap-1"><User size={14} /> Assigned</span>
                         )}
                       </td>
-                      <td className="px-6 py-4">
+
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="relative w-24">
                           <span className="absolute left-3 top-2 text-gray-400 font-bold">₱</span>
                           <input type="number" placeholder="0" defaultValue={order.fee || ''} onBlur={(e) => updateFee(order.id, e.target.value)}
                             className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-7 p-2 text-sm text-gray-900 font-extrabold focus:outline-none focus:ring-2 focus:ring-[#00A83E] transition-all" />
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+
+                      <td className="px-6 py-4 whitespace-nowrap">
                         {order.proof_url ? (
                           <a href={order.proof_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[#00A83E] underline text-sm font-bold hover:text-[#007A2C]">
                             <Receipt size={16} /> View
                           </a>
                         ) : <span className="text-gray-300 text-xs font-bold">None</span>}
                       </td>
-                      <td className="px-6 py-4 text-right space-x-2">
+
+                      <td className="px-6 py-4 text-right space-x-2 whitespace-nowrap">
                         {order.status === 'assigned' && <button onClick={() => updateStatus(order.id, 'picked_up')} className="bg-purple-500 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-purple-600 transition-colors shadow-sm active:scale-95">Picked Up</button>}
                         {order.status === 'picked_up' && <button onClick={() => updateStatus(order.id, 'delivered')} className="bg-[#00A83E] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#007A2C] transition-colors shadow-sm active:scale-95">Deliver</button>}
                         {order.status === 'delivered' && <span className="text-[#00A83E] font-extrabold text-xs bg-green-50 px-3 py-1.5 rounded-xl border border-green-200">Completed</span>}
                       </td>
+
                     </tr>
                   ))}
                 </tbody>

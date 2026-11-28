@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
-import { MapPin, Phone, LogOut, PackageCheck, CheckCircle2, Navigation } from 'lucide-react'
+import { MapPin, Phone, LogOut, PackageCheck, CheckCircle2, Navigation, Map } from 'lucide-react'
 
 export default function RiderDashboard() {
   const [user, setUser] = useState<any>(null)
@@ -22,7 +22,6 @@ export default function RiderDashboard() {
     setLoading(false)
   }
 
-  // PWA Manifest Link
   useEffect(() => {
     const link = document.createElement('link');
     link.rel = 'manifest';
@@ -31,7 +30,6 @@ export default function RiderDashboard() {
     return () => { document.head.removeChild(link); };
   }, []);
 
-  // Check User and Fetch Orders
   useEffect(() => {
     const checkUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
@@ -45,7 +43,6 @@ export default function RiderDashboard() {
     checkUser()
   }, [router])
 
-  // Realtime Listener
   useEffect(() => {
     if (!user) return
     const channel = supabase.channel('rider-live')
@@ -126,15 +123,24 @@ export default function RiderDashboard() {
                     </div>
                     <div className="relative">
                       <div className="absolute -left-6 top-1 w-3 h-3 bg-[#FF7A00] rounded-full border-2 border-white shadow-sm"></div>
-                      <p className="text-xs font-bold text-gray-500 uppercase mb-1">Drop-off ({order.area})</p>
-                      <p className="text-sm text-gray-900 font-semibold">{order.dropoff_address}</p>
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="text-xs font-bold text-gray-500 uppercase mb-1">Drop-off ({order.area})</p>
+                          <p className="text-sm text-gray-900 font-semibold">{order.dropoff_address}</p>
+                        </div>
+                        {/* NEW MAP BUTTON FOR RIDER */}
+                        <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.dropoff_address + ', Masbate')}`} target="_blank" rel="noreferrer" className="bg-blue-50 text-blue-600 p-2 rounded-lg hover:bg-blue-100 transition-colors">
+                          <Map size={20} />
+                        </a>
+                      </div>
                     </div>
                   </div>
 
+                  {/* FIXED: Added break-all to force the long text to wrap */}
                   {order.notes && (
                     <div className="bg-orange-50 p-3 rounded-2xl border border-orange-100 mb-6 flex gap-2 items-start">
-                      <span className="text-[#FF7A00]">📝</span>
-                      <p className="text-sm text-gray-800 font-medium">{order.notes}</p>
+                      <span className="text-[#FF7A00] mt-0.5">📝</span>
+                      <p className="text-sm text-gray-800 font-medium break-all whitespace-pre-wrap">{order.notes}</p>
                     </div>
                   )}
 
