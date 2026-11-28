@@ -18,28 +18,8 @@ export async function GET() {
 
   return NextResponse.json({ orders: data })
 }
-export async function PATCH(request: Request) {
-  try {
-    const body = await request.json()
-    
-    // Update the order status
-    const { error } = await supabaseAdmin
-      .from('orders')
-      .update({ status: body.status, rider_id: body.rider_id || null })
-      .eq('id', body.id)
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
-    return NextResponse.json({ success: true })
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to update' }, { status: 500 })
-  }
-}
 
 export async function PUT() {
-  // Fetch all active riders
   const { data, error } = await supabaseAdmin
     .from('riders')
     .select('id, name, status')
@@ -50,4 +30,29 @@ export async function PUT() {
   }
 
   return NextResponse.json({ riders: data })
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json()
+    
+    // Only update the fields that are actually provided in the request
+    const updates: any = {}
+    if (body.status) updates.status = body.status
+    if (body.fee !== undefined) updates.fee = body.fee
+    if (body.rider_id !== undefined) updates.rider_id = body.rider_id
+
+    const { error } = await supabaseAdmin
+      .from('orders')
+      .update(updates)
+      .eq('id', body.id)
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to update' }, { status: 500 })
+  }
 }
