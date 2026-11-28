@@ -139,8 +139,10 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 flex justify-center"><p className="animate-pulse font-bold text-gray-400">Loading orders...</p></div>
         ) : (
           <div className="bg-white rounded-3xl shadow-lg shadow-green-900/5 border border-gray-100 overflow-hidden">
+            
+            {/* NEW: Added overflow-x-auto and min-w to force horizontal scroll on mobile */}
             <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-sm text-gray-800">
+              <table className="min-w-full text-left text-sm text-gray-800 min-w-[1000px]">
                 <thead className="bg-[#00A83E] text-white">
                   <tr>
                     <th className="px-6 py-5 font-bold uppercase tracking-wider text-xs">Order</th>
@@ -157,6 +159,7 @@ export default function AdminDashboard() {
                   {filteredOrders.map((order) => (
                     <tr key={order.id} className="hover:bg-[#F0FDF4] transition-colors group">
                       
+                      {/* FIXED: Added whitespace-nowrap */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <Package size={16} className="text-[#00A83E]" />
@@ -183,9 +186,9 @@ export default function AdminDashboard() {
                           </div>
                           <span className="text-gray-500 text-[10px] uppercase font-bold ml-5">{order.area}</span>
                           
-                          {/* FIXED: Long notes now wrap */}
+                          {/* FIXED: break-words so it wraps at spaces */}
                           {order.notes && (
-                            <div className="mt-1 text-xs text-[#FF7A00] bg-orange-50 px-2 py-1 rounded-md max-w-[200px] break-all whitespace-pre-wrap cursor-help" title={order.notes}>
+                            <div className="mt-1 text-xs text-[#FF7A00] bg-orange-50 px-2 py-1 rounded-md max-w-[200px] break-words cursor-help" title={order.notes}>
                               📝 {order.notes}
                             </div>
                           )}
