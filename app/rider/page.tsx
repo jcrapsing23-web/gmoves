@@ -63,7 +63,7 @@ export default function RiderDashboard() {
     // HEARTBEAT: Fetch fresh data every 60 seconds just in case the connection drops
     const interval = setInterval(() => {
       fetchMyOrders(user.id);
-        }, 10000); // Check every 10 seconds
+        }, 10000);
 
     return () => { 
       supabase.removeChannel(channel);
