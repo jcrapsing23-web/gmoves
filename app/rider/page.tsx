@@ -45,10 +45,30 @@ export default function RiderDashboard() {
 
   useEffect(() => {
     if (!user) return
+
+    // Realtime channel setup with heartbeat
     const channel = supabase.channel('rider-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => fetchMyOrders(user.id))
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
+      .on(
+        'postgres_changes', 
+        { event: '*', schema: 'public', table: 'orders' }, 
+        (payload) => { 
+          console.log("Rider Realtime update:", payload);
+          fetchMyOrders(user.id) 
+        }
+      )
+      .subscribe((status) => {
+        console.log("Rider Realtime Status:", status);
+      })
+
+    // HEARTBEAT: Fetch fresh data every 60 seconds just in case the connection drops
+    const interval = setInterval(() => {
+      fetchMyOrders(user.id);
+    }, 60000);
+
+    return () => { 
+      supabase.removeChannel(channel);
+      clearInterval(interval);
+    }
   }, [user])
 
   const updateStatus = async (orderId: number, newStatus: string) => {
@@ -128,7 +148,6 @@ export default function RiderDashboard() {
                           <p className="text-xs font-bold text-gray-500 uppercase mb-1">Drop-off ({order.area})</p>
                           <p className="text-sm text-gray-900 font-semibold">{order.dropoff_address}</p>
                         </div>
-                        {/* NEW MAP BUTTON FOR RIDER */}
                         <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.dropoff_address + ', Masbate')}`} target="_blank" rel="noreferrer" className="bg-blue-50 text-blue-600 p-2 rounded-lg hover:bg-blue-100 transition-colors">
                           <Map size={20} />
                         </a>
@@ -136,7 +155,6 @@ export default function RiderDashboard() {
                     </div>
                   </div>
 
-                  {/* FIXED: Added break-all to force the long text to wrap */}
                   {order.notes && (
                     <div className="bg-orange-50 p-3 rounded-2xl border border-orange-100 mb-6 flex gap-2 items-start">
                       <span className="text-[#FF7A00] mt-0.5">📝</span>

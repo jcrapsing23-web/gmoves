@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Package, User, MapPin, Receipt, RefreshCw, BarChart3, TrendingUp, DollarSign, Clock, Map } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Package, User, MapPin, Receipt, RefreshCw, BarChart3, TrendingUp, DollarSign, Clock, Map, LogOut } from 'lucide-react'
 
 export default function AdminDashboard() {
   const [orders, setOrders] = useState<any[]>([])
   const [riders, setRiders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
+  const router = useRouter()
 
   const fetchOrders = async () => {
     const res = await fetch('/api/admin/orders')
@@ -35,16 +37,30 @@ export default function AdminDashboard() {
     fetchOrders()
     fetchRiders()
 
+    // Realtime channel setup
     const channel = supabase
       .channel('admin-orders-realtime')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders' },
-        (payload) => { fetchOrders() }
+        (payload) => { 
+          console.log("Realtime change detected!", payload);
+          fetchOrders() 
+        }
       )
-      .subscribe()
+      .subscribe((status) => {
+        console.log("Realtime Status:", status);
+      })
 
-    return () => { supabase.removeChannel(channel) }
+    // HEARTBEAT: Keeps the connection alive and fetches fresh data every 60 seconds
+    const interval = setInterval(() => {
+      fetchOrders();
+    }, 60000);
+
+    return () => { 
+      supabase.removeChannel(channel);
+      clearInterval(interval);
+    }
   }, [])
 
   const assignRider = async (orderId: number, riderId: string) => {
@@ -72,6 +88,11 @@ export default function AdminDashboard() {
       body: JSON.stringify({ id, fee: Number(fee) })
     })
     if (res.ok) fetchOrders()
+  }
+
+  const handleLogout = () => {
+    document.cookie = "admin_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    router.push('/admin-login');
   }
 
   const getStatusStyle = (status: string) => {
@@ -104,7 +125,8 @@ export default function AdminDashboard() {
               <p className="text-sm text-[#00A83E] font-bold">Live Dispatch Dashboard</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          
+          <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
             <button onClick={fetchOrders} className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-gray-100 text-gray-700 px-5 py-2.5 rounded-xl hover:bg-gray-200 font-bold transition-all">
               <RefreshCw size={18} /> Sync
             </button>
@@ -113,6 +135,10 @@ export default function AdminDashboard() {
               <input type="text" placeholder="Search code or name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] transition-all" />
               <BarChart3 size={18} className="absolute left-3 top-3 text-gray-400" />
             </div>
+
+            <button onClick={handleLogout} className="flex items-center justify-center gap-2 bg-red-50 text-red-600 px-5 py-2.5 rounded-xl hover:bg-red-100 font-bold transition-all">
+              <LogOut size={18} /> Logout
+            </button>
           </div>
         </div>
 
