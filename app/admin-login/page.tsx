@@ -12,7 +12,7 @@ export default function AdminLogin() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (password === process.env.ADMIN_PASSWORD) {
+    if (password === "gmoves2026") {
       document.cookie = "admin_auth=true; path=/; max-age=86400";
       router.push('/admin'); 
     } else {
