@@ -55,7 +55,7 @@ export default function AdminDashboard() {
     // HEARTBEAT: Keeps the connection alive and fetches fresh data every 60 seconds
     const interval = setInterval(() => {
       fetchOrders();
-    }, 60000);
+        }, 10000); // Check every 10 seconds
 
     return () => { 
       supabase.removeChannel(channel);
