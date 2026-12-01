@@ -9,6 +9,17 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 
+type DeliveryType = {
+  id: string
+  img: string
+  fallbackImg?: string
+  label: string
+  sub: string
+  cardStyle: string
+  textColor: string
+  subColor: string
+}
+
 export default function Home() {
   const [formData, setFormData] = useState({
     customer_name: '', customer_phone: '', type: 'food',
@@ -85,54 +96,66 @@ export default function Home() {
     }
   }
 
-  // UNIFIED 3D ICON SET FOR ALL 6 SERVICES
-  const deliveryTypes = [
+  const deliveryTypes: DeliveryType[] = [
     {
       id: 'food',
       img: 'https://img.icons8.com/3d-fluency/94/hamburger.png',
       label: 'Fast Food',
       sub: 'Hot meals fast',
-      cardStyle: 'from-amber-50/90 to-orange-50/60 border-orange-100/80',
+      cardStyle: 'from-[#E8A338] via-[#DC8B24] to-[#C87518] border-amber-300/40 shadow-amber-900/15',
+      textColor: 'text-white',
+      subColor: 'text-amber-50/90',
     },
     {
       id: 'grocery',
-      img: 'https://img.icons8.com/3d-fluency/94/shopping-basket-2.png',
+      img: 'https://img.icons8.com/3d-fluency/94/shopping-basket.png',
       label: 'Groceries',
       sub: 'Market & supermarket',
-      cardStyle: 'from-emerald-50/90 to-green-50/60 border-emerald-100/80',
+      cardStyle: 'from-[#18A653] via-[#0F8E43] to-[#0B7335] border-emerald-300/40 shadow-emerald-950/15',
+      textColor: 'text-white',
+      subColor: 'text-emerald-50/90',
     },
     {
       id: 'medicine',
       img: 'https://img.icons8.com/3d-fluency/94/pill.png',
       label: 'Pharmacy',
       sub: 'Meds & essentials',
-      cardStyle: 'from-rose-50/90 to-red-50/60 border-rose-100/80',
+      cardStyle: 'from-[#DC767E] via-[#C95C66] to-[#B44650] border-rose-300/40 shadow-rose-950/15',
+      textColor: 'text-white',
+      subColor: 'text-rose-50/90',
     },
     {
       id: 'cake',
       img: 'https://img.icons8.com/3d-fluency/94/birthday-cake.png',
       label: 'Cakes & Flowers',
       sub: 'Special surprises',
-      cardStyle: 'from-pink-50/90 to-fuchsia-50/60 border-pink-100/80',
+      cardStyle: 'from-[#F199BD] via-[#E579A6] to-[#D45D8E] border-pink-200/50 shadow-pink-950/15',
+      textColor: 'text-white',
+      subColor: 'text-pink-50/90',
     },
     {
       id: 'cargo',
-      img: 'https://img.icons8.com/3d-fluency/94/cardboard-box.png',
+      img: 'https://img.icons8.com/3d-fluency/94/package.png',
+      fallbackImg: 'https://cdn-icons-png.flaticon.com/512/679/679720.png',
       label: 'Cargo',
       sub: 'Boxes & parcels',
-      cardStyle: 'from-slate-100/90 to-gray-50/60 border-slate-200/80',
+      cardStyle: 'from-[#F3F4F6] via-[#E5E7EB] to-[#D6D9DF] border-white shadow-slate-900/10',
+      textColor: 'text-gray-900',
+      subColor: 'text-gray-600',
     },
     {
       id: 'pasuyo',
       img: 'https://img.icons8.com/3d-fluency/94/rocket.png',
       label: 'Pasuyo',
       sub: 'Custom errands',
-      cardStyle: 'from-sky-50/90 to-blue-50/60 border-sky-100/80',
+      cardStyle: 'from-[#5CAEE8] via-[#4196D6] to-[#2C7EC0] border-sky-200/40 shadow-sky-950/15',
+      textColor: 'text-white',
+      subColor: 'text-sky-50/90',
     },
   ]
 
   return (
-    <main className="min-h-screen bg-[#F4F7F5] pb-32 font-sans relative selection:bg-[#00A83E] selection:text-white">
+    <main className="min-h-screen bg-[#F5F7F2] pb-32 font-sans relative selection:bg-[#00A83E] selection:text-white">
 
       {/* Toast Notification */}
       {showToast && (
@@ -143,20 +166,19 @@ export default function Home() {
       )}
 
       {/* PREMIUM LAYERED HERO HEADER */}
-      <div className="relative bg-gradient-to-br from-[#00B844] via-[#009938] to-[#00752B] rounded-b-[36px] pt-8 pb-8 px-5 shadow-[0_12px_30px_-10px_rgba(0,168,62,0.45)] overflow-hidden">
-        {/* Subtle decorative light orbs */}
-        <div className="absolute -top-12 -right-12 w-44 h-44 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute bottom-0 left-6 w-32 h-32 bg-emerald-300/10 rounded-full blur-xl pointer-events-none" />
+      <div className="relative bg-gradient-to-br from-[#00B844] via-[#009938] to-[#00752B] rounded-b-[36px] pt-7 pb-7 px-5 shadow-[0_12px_30px_-10px_rgba(0,168,62,0.45)] overflow-hidden">
+        <div className="absolute -top-12 -right-12 w-44 h-44 bg-white/15 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute bottom-0 left-6 w-32 h-32 bg-emerald-300/15 rounded-full blur-xl pointer-events-none" />
 
         <div className="max-w-md sm:max-w-2xl mx-auto relative z-10">
-          <div className="flex justify-between items-center mb-5 text-white">
+          <div className="flex justify-between items-center mb-4 text-white">
             <div className="flex flex-col items-start">
               <span className="text-[10px] text-emerald-100/90 uppercase font-bold tracking-widest mb-1">
                 Deliver to
               </span>
               <button
                 onClick={() => setShowCoverageBanner(!showCoverageBanner)}
-                className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-full font-bold text-xs text-white transition-all active:scale-95"
+                className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 px-3 py-1.5 rounded-full font-bold text-xs text-white transition-all active:scale-95"
               >
                 <MapPin size={13} className="text-amber-300" />
                 <span>Masbate City & Nearby</span>
@@ -164,13 +186,16 @@ export default function Home() {
               </button>
             </div>
 
-            <div className="relative">
-              <img
-                src="/logo.png"
-                alt="Gmoves"
-                className="w-11 h-11 bg-white rounded-2xl p-1 shadow-lg ring-2 ring-white/30 object-contain"
-              />
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-amber-400 border-2 border-[#008C33] rounded-full" />
+            {/* LARGER, CLEARER MOBILE LOGO BADGE */}
+            <div className="relative shrink-0">
+              <div className="w-14 h-14 bg-white rounded-2xl p-0.5 shadow-xl ring-2 ring-white/40 overflow-hidden flex items-center justify-center">
+                <img
+                  src="/logo.png"
+                  alt="GMOVES"
+                  className="w-full h-full object-contain scale-110"
+                />
+              </div>
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-400 border-2 border-[#008C33] rounded-full shadow-sm" />
             </div>
           </div>
 
@@ -203,33 +228,35 @@ export default function Home() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            {searchQuery.trim() && (
-              <button
-                type="submit"
-                className="bg-[#00A83E] text-white text-xs font-bold px-3.5 py-2 rounded-xl hover:bg-[#008f34] transition-colors"
-              >
-                Book
-              </button>
-            )}
+            <button
+              type="submit"
+              onClick={() => {
+                if (!searchQuery.trim()) {
+                  setFormData({ ...formData, type: 'pasuyo' })
+                  setShowForm(true)
+                }
+              }}
+              className="bg-[#008F35] text-white text-xs font-extrabold px-4 py-2 rounded-xl hover:bg-[#00782C] shadow-sm transition-colors shrink-0"
+            >
+              Book
+            </button>
           </form>
         </div>
       </div>
 
       {/* MAIN CONTENT CONTAINER */}
-      <div className="max-w-md sm:max-w-2xl mx-auto px-5 mt-6">
-        <div className="flex items-end justify-between mb-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#00A83E] flex items-center gap-1">
-              <Sparkles size={12} /> On-Demand Delivery
-            </p>
-            <h1 className="text-2xl font-black text-gray-900 tracking-tight">
-              Ipa-GMOVES Mo Na!
-            </h1>
-          </div>
+      <div className="max-w-md sm:max-w-2xl mx-auto px-5 mt-5">
+        <div className="mb-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#00A83E] flex items-center gap-1">
+            <Sparkles size={12} /> On-Demand Delivery
+          </p>
+          <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+            Ipa-GMOVES mo na!
+          </h1>
         </div>
 
-        {/* 2x3 SERVICE GRID WITH UNIFIED 3D ART */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 mb-7">
+        {/* GLOSSY 3D SERVICE GRID */}
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 mb-6">
           {deliveryTypes.map((t) => (
             <button
               key={t.id}
@@ -237,15 +264,27 @@ export default function Home() {
                 setFormData({ ...formData, type: t.id })
                 setShowForm(true)
               }}
-              className={`group relative bg-gradient-to-b ${t.cardStyle} border p-4 rounded-[26px] shadow-[0_4px_14px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_24px_rgba(0,168,62,0.12)] flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 active:scale-[0.97]`}
+              className={`group relative overflow-hidden bg-gradient-to-b ${t.cardStyle} border p-4 rounded-[24px] shadow-lg hover:shadow-xl flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 active:scale-[0.97]`}
             >
-              <div className="w-16 h-16 mb-2.5 flex items-center justify-center rounded-2xl bg-white/70 shadow-inner group-hover:scale-105 transition-transform duration-200">
-                <img src={t.img} alt={t.label} className="w-12 h-12 object-contain drop-shadow-md" />
+              <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent pointer-events-none" />
+
+              <div className="relative z-10 w-16 h-16 mb-2 flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
+                <img
+                  src={t.img}
+                  alt={t.label}
+                  onError={(e) => {
+                    const target = e.currentTarget
+                    if (t.fallbackImg && target.src !== t.fallbackImg) {
+                      target.src = t.fallbackImg
+                    }
+                  }}
+                  className="w-14 h-14 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.22)]"
+                />
               </div>
-              <span className="font-extrabold text-gray-900 text-sm leading-tight">
+              <span className={`relative z-10 font-extrabold ${t.textColor} text-sm leading-tight drop-shadow-xs`}>
                 {t.label}
               </span>
-              <span className="text-[11px] font-medium text-gray-500 mt-0.5">
+              <span className={`relative z-10 text-[10px] font-semibold ${t.subColor} mt-0.5`}>
                 {t.sub}
               </span>
             </button>
@@ -254,9 +293,9 @@ export default function Home() {
 
         {/* RECENT ORDERS CARD */}
         {recentOrders.length > 0 && (
-          <div className="mb-6 bg-white/90 backdrop-blur-md rounded-3xl p-4 shadow-[0_4px_20px_rgba(0,0,0,0.04)] border border-gray-100">
+          <div className="mb-6 bg-white/95 backdrop-blur-md rounded-3xl p-4 shadow-[0_6px_22px_rgba(0,0,0,0.05)] border border-gray-100">
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-1.5 text-gray-500 text-[11px] font-extrabold uppercase tracking-wider">
+              <div className="flex items-center gap-1.5 text-gray-800 text-xs font-extrabold tracking-tight">
                 <History size={14} className="text-[#00A83E]" /> Recent Bookings
               </div>
               <Link href="/track" className="text-[11px] font-bold text-[#00A83E] hover:underline">
@@ -268,11 +307,10 @@ export default function Home() {
                 <Link
                   href={`/track?code=${code}`}
                   key={code}
-                  className="shrink-0 flex items-center gap-1.5 bg-[#F4F7F5] border border-gray-200/70 text-gray-800 font-extrabold text-xs px-3.5 py-2 rounded-xl hover:bg-emerald-50 hover:border-emerald-200 hover:text-[#00A83E] transition-all"
+                  className="shrink-0 flex items-center gap-1.5 bg-[#009938] text-white font-extrabold text-xs px-3.5 py-1.5 rounded-full shadow-sm hover:bg-[#007D2E] transition-all"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#00A83E]" />
                   {code}
-                  <ChevronRight size={13} className="text-gray-400" />
+                  <ChevronRight size={13} className="text-emerald-200" />
                 </Link>
               ))}
             </div>
@@ -282,11 +320,11 @@ export default function Home() {
 
       {/* FLOATING GLASSMORPHIC DOCK + CENTER ACTION BUTTON */}
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md">
-        <div className="relative bg-white/85 backdrop-blur-xl border border-white/80 shadow-[0_12px_35px_rgba(0,0,0,0.12)] rounded-[28px] px-4 py-2.5 flex items-center justify-between">
+        <div className="relative bg-white/90 backdrop-blur-xl border border-white shadow-[0_12px_35px_rgba(0,0,0,0.14)] rounded-[30px] px-3 py-2 flex items-center justify-between">
           
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex-1 flex flex-col items-center justify-center py-1 text-[#00A83E]"
+            className="flex-1 flex flex-col items-center justify-center py-1 text-[#009938]"
           >
             <HomeIcon size={21} strokeWidth={2.4} />
             <span className="text-[10px] font-extrabold mt-1">Home</span>
@@ -294,7 +332,7 @@ export default function Home() {
 
           <Link
             href="/track"
-            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-400 hover:text-gray-700 transition-colors"
+            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 transition-colors"
           >
             <ShoppingBag size={21} strokeWidth={2} />
             <span className="text-[10px] font-bold mt-1">Track</span>
@@ -305,9 +343,9 @@ export default function Home() {
             <button
               onClick={() => setShowForm(true)}
               aria-label="Quick Book"
-              className="-mt-9 w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#009636] to-[#00C84B] text-white shadow-[0_10px_22px_rgba(0,168,62,0.45)] ring-4 ring-[#F4F7F5] flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
+              className="-mt-9 w-15 h-15 rounded-full bg-gradient-to-b from-[#1AC95B] via-[#009E3B] to-[#00752B] text-white shadow-[0_10px_24px_rgba(0,168,62,0.5)] ring-4 ring-[#F5F7F2] flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
             >
-              <Plus size={28} strokeWidth={2.8} />
+              <Plus size={28} strokeWidth={3} />
             </button>
           </div>
 
@@ -316,7 +354,7 @@ export default function Home() {
               setFormData({ ...formData, type: 'pasuyo' })
               setShowForm(true)
             }}
-            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-400 hover:text-gray-700 transition-colors"
+            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 transition-colors"
           >
             <Sparkles size={21} strokeWidth={2} />
             <span className="text-[10px] font-bold mt-1">Pasuyo</span>
@@ -326,7 +364,7 @@ export default function Home() {
             href="https://m.me/102305574880806"
             target="_blank"
             rel="noreferrer"
-            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-400 hover:text-gray-700 transition-colors"
+            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 transition-colors"
           >
             <MessageCircle size={21} strokeWidth={2} />
             <span className="text-[10px] font-bold mt-1">Help</span>
@@ -338,7 +376,6 @@ export default function Home() {
       {showForm && (
         <div className="fixed inset-0 z-50 flex justify-center items-end bg-black/50 backdrop-blur-sm">
           <div className="bg-white w-full max-w-md rounded-t-[36px] p-6 sm:p-7 max-h-[92vh] overflow-y-auto relative shadow-2xl">
-            {/* Drag Handle Pill */}
             <div className="w-10 h-1.5 bg-gray-200 rounded-full mx-auto mb-5" />
 
             <div className="flex items-center justify-between mb-4">
