@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import {
   User, Phone, MapPin, Store, CreditCard, FileText,
   CheckCircle2, History, Search, ChevronRight,
-  MessageCircle, Home as HomeIcon, ShoppingBag, Plus, Sparkles, X
+  MessageCircle, Home as HomeIcon, ShoppingBag, Plus, Sparkles, X, Camera, Image as ImageIcon, Trash2
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -27,6 +27,9 @@ export default function Home() {
     payment_method: 'cash', notes: '',
   })
   const [file, setFile] = useState<File | null>(null)
+  const [riderPhoto, setRiderPhoto] = useState<File | null>(null)
+  const [riderPhotoPreview, setRiderPhotoPreview] = useState<string | null>(null)
+
   const [loading, setLoading] = useState(false)
   const [showToast, setShowToast] = useState<{ type: 'success' | 'error', msg: string } | null>(null)
   const [recentOrders, setRecentOrders] = useState<string[]>([])
@@ -49,6 +52,25 @@ export default function Home() {
     return () => { document.head.removeChild(link) }
   }, [])
 
+  useEffect(() => {
+    if (!riderPhoto) {
+      setRiderPhotoPreview(null)
+      return
+    }
+    const objectUrl = URL.createObjectURL(riderPhoto)
+    setRiderPhotoPreview(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [riderPhoto])
+
+  const uploadToProofsBucket = async (selectedFile: File, prefix: string) => {
+    const fileExt = selectedFile.name.split('.').pop() || 'jpg'
+    const fileName = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${fileExt}`
+    const { error } = await supabase.storage.from('proofs').upload(fileName, selectedFile)
+    if (error) throw error
+    const { data: { publicUrl } } = supabase.storage.from('proofs').getPublicUrl(fileName)
+    return publicUrl
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -56,18 +78,22 @@ export default function Home() {
     try {
       let proofUrl = null
       if (file) {
-        const fileExt = file.name.split('.').pop()
-        const fileName = `${Date.now()}.${fileExt}`
-        const { error } = await supabase.storage.from('proofs').upload(fileName, file)
-        if (error) throw error
-        const { data: { publicUrl } } = supabase.storage.from('proofs').getPublicUrl(fileName)
-        proofUrl = publicUrl
+        proofUrl = await uploadToProofsBucket(file, 'gcash')
+      }
+
+      let orderPhotoUrl = null
+      if (riderPhoto) {
+        orderPhotoUrl = await uploadToProofsBucket(riderPhoto, 'order_ref')
       }
 
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, proof_url: proofUrl }),
+        body: JSON.stringify({
+          ...formData,
+          proof_url: proofUrl,
+          order_proof_url: orderPhotoUrl,
+        }),
       })
 
       const data = await res.json()
@@ -84,6 +110,8 @@ export default function Home() {
           pickup_address: '', dropoff_address: '', area: 'city', payment_method: 'cash', notes: '',
         })
         setFile(null)
+        setRiderPhoto(null)
+        setRiderPhotoPreview(null)
         setShowForm(false)
       } else {
         setShowToast({ type: 'error', msg: data.error })
@@ -153,6 +181,15 @@ export default function Home() {
       subColor: 'text-sky-50/90',
     },
   ]
+
+  const photoHelperText =
+    formData.type === 'medicine'
+      ? 'Attach reseta (prescription) or medicine photo for the rider'
+      : formData.type === 'pasuyo'
+      ? 'Attach list, screenshot, or item photo for your pasuyo'
+      : formData.type === 'cargo'
+      ? 'Attach photo of the box/parcel or item details'
+      : 'Attach screenshot, menu/item photo, or details for rider'
 
   return (
     <main className="min-h-screen bg-[#F5F7F2] pb-32 font-sans relative selection:bg-[#00A83E] selection:text-white">
@@ -434,11 +471,81 @@ export default function Home() {
                 <textarea
                   rows={3}
                   required
-                  placeholder="Order items or errand instructions (e.g. 2pc Chickenjoy + Jolly Spaghetti)"
+                  placeholder="Order items, questions, or errand details for the rider (e.g. 2pc Chickenjoy, check if large size is available)"
                   className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] focus:bg-white transition-all resize-none text-sm leading-relaxed"
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 />
+              </div>
+
+              {/* PHOTO / SCREENSHOT / RESETTA ATTACHMENT FOR RIDER */}
+              <div className="bg-emerald-50/60 border border-emerald-200/70 rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-950">
+                    <Camera size={15} className="text-[#009938]" />
+                    <span>Photo / Screenshot for Rider</span>
+                  </div>
+                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                    Optional
+                  </span>
+                </div>
+
+                <p className="text-[11px] text-gray-600 leading-snug">
+                  {photoHelperText}
+                </p>
+
+                {!riderPhotoPreview ? (
+                  <div className="grid grid-cols-2 gap-2 pt-0.5">
+                    <label className="flex items-center justify-center gap-1.5 bg-white hover:bg-emerald-50 text-gray-800 border border-emerald-200 rounded-xl py-2.5 px-3 text-xs font-bold cursor-pointer transition-colors shadow-2xs">
+                      <Camera size={15} className="text-[#009938]" />
+                      <span>Take Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={(e) => setRiderPhoto(e.target.files?.[0] || null)}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <label className="flex items-center justify-center gap-1.5 bg-white hover:bg-emerald-50 text-gray-800 border border-emerald-200 rounded-xl py-2.5 px-3 text-xs font-bold cursor-pointer transition-colors shadow-2xs">
+                      <ImageIcon size={15} className="text-sky-600" />
+                      <span>Gallery / Screenshot</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setRiderPhoto(e.target.files?.[0] || null)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-3 bg-white p-2.5 rounded-xl border border-emerald-200">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={riderPhotoPreview}
+                        alt="Attached reference"
+                        className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-gray-900 truncate">
+                          {riderPhoto?.name || 'Attached photo'}
+                        </p>
+                        <p className="text-[10px] text-emerald-700 font-semibold">
+                          Ready to send to rider
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRiderPhoto(null)}
+                      aria-label="Remove photo"
+                      className="p-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors shrink-0"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="relative">
