@@ -11,6 +11,10 @@ export async function POST(request: Request) {
     const body = await request.json()
     const orderCode = 'GM-' + Math.floor(1000 + Math.random() * 9000)
 
+    const baseNotes = typeof body.notes === 'string' ? body.notes.trim() : ''
+    const photoTag = body.order_proof_url ? `[Attached Photo: ${body.order_proof_url}]` : ''
+    const combinedNotes = [baseNotes, photoTag].filter(Boolean).join('\n')
+
     const { data, error } = await supabaseAdmin
       .from('orders')
       .insert([
@@ -25,9 +29,9 @@ export async function POST(request: Request) {
           payment_method: body.payment_method,
           status: 'new',
           payment_status: 'unpaid',
-          proof_url: body.proof_url,
-          notes: body.notes
-        }
+          proof_url: body.proof_url ?? null,
+          notes: combinedNotes,
+        },
       ])
       .select()
 

@@ -11,6 +11,10 @@ export async function POST(request: Request) {
     const body = await request.json()
     const riderId = body.riderId
 
+    if (!riderId) {
+      return NextResponse.json({ error: 'Missing riderId' }, { status: 400 })
+    }
+
     // Fetch orders assigned to this rider (excluding delivered ones)
     const { data, error } = await supabaseAdmin
       .from('orders')
@@ -32,15 +36,24 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const body = await request.json()
-    
-    // Update the order status using the secret admin key
+    const orderId = body.orderId ?? body.id
+
+    if (!orderId) {
+      return NextResponse.json({ error: 'Missing orderId' }, { status: 400 })
+    }
+
+    const updates: Record<string, any> = {}
+    if (body.status !== undefined) updates.status = body.status
+    if (body.fee !== undefined) updates.fee = Number(body.fee)
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+    }
+
     const { error } = await supabaseAdmin
       .from('orders')
-            .update({ 
-        status: body.status,
-        fee: body.fee !== undefined ? body.fee : undefined
-      })
-      .eq('id', body.orderId)
+      .update(updates)
+      .eq('id', orderId)
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })

@@ -20,6 +20,8 @@ type DeliveryType = {
   subColor: string
 }
 
+const QUICK_PICKUPS = ['Jollibee', 'LCC', 'Mercury / Pharmacy', 'Public Market']
+
 export default function Home() {
   const [formData, setFormData] = useState({
     customer_name: '', customer_phone: '', type: 'food',
@@ -31,6 +33,7 @@ export default function Home() {
   const [riderPhotoPreview, setRiderPhotoPreview] = useState<string | null>(null)
 
   const [loading, setLoading] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
   const [showToast, setShowToast] = useState<{ type: 'success' | 'error', msg: string } | null>(null)
   const [recentOrders, setRecentOrders] = useState<string[]>([])
 
@@ -63,17 +66,30 @@ export default function Home() {
   }, [riderPhoto])
 
   const uploadToProofsBucket = async (selectedFile: File, prefix: string) => {
-    const fileExt = selectedFile.name.split('.').pop() || 'jpg'
-    const fileName = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${fileExt}`
-    const { error } = await supabase.storage.from('proofs').upload(fileName, selectedFile)
-    if (error) throw error
+    const rawExt = selectedFile.name.split('.').pop() || 'jpg'
+    const cleanExt = rawExt.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'jpg'
+    const fileName = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${cleanExt}`
+
+    const { error } = await supabase.storage
+      .from('proofs')
+      .upload(fileName, selectedFile, {
+        contentType: selectedFile.type || 'image/jpeg',
+        upsert: false,
+      })
+
+    if (error) {
+      throw new Error(`Upload failed (${prefix}): ${error.message}`)
+    }
+
     const { data: { publicUrl } } = supabase.storage.from('proofs').getPublicUrl(fileName)
     return publicUrl
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
+    setFormError(null)
 
     try {
       let proofUrl = null
@@ -97,7 +113,7 @@ export default function Home() {
       })
 
       const data = await res.json()
-      if (res.ok) {
+      if (res.ok && data.order) {
         setShowToast({ type: 'success', msg: `Booked! Tracking Code: ${data.order.code}` })
 
         const newCode = data.order.code
@@ -114,10 +130,14 @@ export default function Home() {
         setRiderPhotoPreview(null)
         setShowForm(false)
       } else {
-        setShowToast({ type: 'error', msg: data.error })
+        const errMsg = data?.error || 'Failed to submit order. Please try again.'
+        setFormError(errMsg)
+        setShowToast({ type: 'error', msg: errMsg })
       }
     } catch (err: any) {
-      setShowToast({ type: 'error', msg: err.message })
+      const errMsg = err?.message || 'Something went wrong while booking.'
+      setFormError(errMsg)
+      setShowToast({ type: 'error', msg: errMsg })
     } finally {
       setLoading(false)
       setTimeout(() => setShowToast(null), 5000)
@@ -130,36 +150,40 @@ export default function Home() {
       img: 'https://img.icons8.com/3d-fluency/94/hamburger.png',
       label: 'Fast Food',
       sub: 'Hot meals fast',
-      cardStyle: 'from-[#E8A338] via-[#DC8B24] to-[#C87518] border-amber-300/40 shadow-amber-900/15',
+      cardStyle:
+        'from-[#F5B444] via-[#E49224] to-[#C97312] border-t-white/60 border-x-amber-200/40 border-b-4 border-b-[#9B5407] shadow-[0_12px_22px_-6px_rgba(180,95,10,0.45),inset_0_2px_3px_rgba(255,255,255,0.65)]',
       textColor: 'text-white',
-      subColor: 'text-amber-50/90',
+      subColor: 'text-amber-50/95',
     },
     {
       id: 'grocery',
       img: 'https://img.icons8.com/3d-fluency/94/shopping-basket.png',
       label: 'Groceries',
       sub: 'Market & supermarket',
-      cardStyle: 'from-[#18A653] via-[#0F8E43] to-[#0B7335] border-emerald-300/40 shadow-emerald-950/15',
+      cardStyle:
+        'from-[#28C766] via-[#139E4B] to-[#0A7735] border-t-white/60 border-x-emerald-200/40 border-b-4 border-b-[#065324] shadow-[0_12px_22px_-6px_rgba(11,115,53,0.45),inset_0_2px_3px_rgba(255,255,255,0.6)]',
       textColor: 'text-white',
-      subColor: 'text-emerald-50/90',
+      subColor: 'text-emerald-50/95',
     },
     {
       id: 'medicine',
       img: 'https://img.icons8.com/3d-fluency/94/pill.png',
       label: 'Pharmacy',
       sub: 'Meds & essentials',
-      cardStyle: 'from-[#DC767E] via-[#C95C66] to-[#B44650] border-rose-300/40 shadow-rose-950/15',
+      cardStyle:
+        'from-[#EE8890] via-[#D4626C] to-[#B4434D] border-t-white/60 border-x-rose-200/40 border-b-4 border-b-[#872B33] shadow-[0_12px_22px_-6px_rgba(180,67,77,0.42),inset_0_2px_3px_rgba(255,255,255,0.6)]',
       textColor: 'text-white',
-      subColor: 'text-rose-50/90',
+      subColor: 'text-rose-50/95',
     },
     {
       id: 'cake',
       img: 'https://img.icons8.com/3d-fluency/94/birthday-cake.png',
       label: 'Cakes & Flowers',
       sub: 'Special surprises',
-      cardStyle: 'from-[#F199BD] via-[#E579A6] to-[#D45D8E] border-pink-200/50 shadow-pink-950/15',
+      cardStyle:
+        'from-[#FFAAD0] via-[#EC7CA9] to-[#CE5486] border-t-white/70 border-x-pink-200/50 border-b-4 border-b-[#9E3560] shadow-[0_12px_22px_-6px_rgba(206,84,134,0.42),inset_0_2px_3px_rgba(255,255,255,0.7)]',
       textColor: 'text-white',
-      subColor: 'text-pink-50/90',
+      subColor: 'text-pink-50/95',
     },
     {
       id: 'cargo',
@@ -167,7 +191,8 @@ export default function Home() {
       fallbackImg: 'https://cdn-icons-png.flaticon.com/512/679/679720.png',
       label: 'Cargo',
       sub: 'Boxes & parcels',
-      cardStyle: 'from-[#F3F4F6] via-[#E5E7EB] to-[#D6D9DF] border-white shadow-slate-900/10',
+      cardStyle:
+        'from-[#FFFFFF] via-[#ECEFF3] to-[#D4D9E2] border-t-white border-x-white/80 border-b-4 border-b-[#B0B7C3] shadow-[0_12px_22px_-6px_rgba(100,116,139,0.32),inset_0_2px_3px_rgba(255,255,255,0.95)]',
       textColor: 'text-gray-900',
       subColor: 'text-gray-600',
     },
@@ -176,9 +201,10 @@ export default function Home() {
       img: 'https://img.icons8.com/3d-fluency/94/rocket.png',
       label: 'Pasuyo',
       sub: 'Custom errands',
-      cardStyle: 'from-[#5CAEE8] via-[#4196D6] to-[#2C7EC0] border-sky-200/40 shadow-sky-950/15',
+      cardStyle:
+        'from-[#6CC0FA] via-[#439CE0] to-[#277BC0] border-t-white/65 border-x-sky-200/40 border-b-4 border-b-[#19568A] shadow-[0_12px_22px_-6px_rgba(39,123,192,0.45),inset_0_2px_3px_rgba(255,255,255,0.65)]',
       textColor: 'text-white',
-      subColor: 'text-sky-50/90',
+      subColor: 'text-sky-50/95',
     },
   ]
 
@@ -194,9 +220,9 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#F5F7F2] pb-32 font-sans relative selection:bg-[#00A83E] selection:text-white">
 
-      {/* Toast Notification */}
+      {/* Toast Notification (z-[100] so it always appears above modals) */}
       {showToast && (
-        <div className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 font-bold text-sm text-white backdrop-blur-md transition-all ${showToast.type === 'success' ? 'bg-[#009636]/95' : 'bg-red-600/95'}`}>
+        <div className={`fixed top-5 left-1/2 -translate-x-1/2 z-[100] w-[90%] max-w-sm px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 font-bold text-sm text-white backdrop-blur-md transition-all ${showToast.type === 'success' ? 'bg-[#009636]/95' : 'bg-red-600/95'}`}>
           {showToast.type === 'success' ? <CheckCircle2 size={20} className="shrink-0" /> : '⚠️'}
           <span>{showToast.msg}</span>
         </div>
@@ -215,7 +241,7 @@ export default function Home() {
               </span>
               <button
                 onClick={() => setShowCoverageBanner(!showCoverageBanner)}
-                className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 px-3 py-1.5 rounded-full font-bold text-xs text-white transition-all active:scale-95"
+                className="flex items-center gap-1.5 bg-white/20 hover:bg-white/25 backdrop-blur-md border-t border-white/50 border-b-2 border-b-black/20 px-3.5 py-1.5 rounded-full font-bold text-xs text-white shadow-[0_4px_10px_rgba(0,0,0,0.15),inset_0_1px_1px_rgba(255,255,255,0.5)] transition-all active:translate-y-[1px]"
               >
                 <MapPin size={13} className="text-amber-300" />
                 <span>Masbate City & Nearby</span>
@@ -223,20 +249,18 @@ export default function Home() {
               </button>
             </div>
 
-            {/* LARGER, CLEARER MOBILE LOGO BADGE */}
             <div className="relative shrink-0">
-              <div className="w-14 h-14 bg-white rounded-2xl p-0.5 shadow-xl ring-2 ring-white/40 overflow-hidden flex items-center justify-center">
+              <div className="w-14 h-14 bg-gradient-to-b from-white to-gray-100 rounded-2xl p-0.5 border-t-2 border-white border-b-3 border-b-emerald-950/30 shadow-[0_8px_16px_rgba(0,0,0,0.22),inset_0_2px_3px_rgba(255,255,255,0.9)] overflow-hidden flex items-center justify-center">
                 <img
                   src="/logo.png"
                   alt="GMOVES"
                   className="w-full h-full object-contain scale-110"
                 />
               </div>
-              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-400 border-2 border-[#008C33] rounded-full shadow-sm" />
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-[#008C33] rounded-full shadow-sm" />
             </div>
           </div>
 
-          {/* Expandable Coverage Pill Info */}
           {showCoverageBanner && (
             <div className="mb-4 bg-black/20 backdrop-blur-md border border-white/15 text-emerald-50 text-xs px-4 py-2.5 rounded-2xl flex items-center justify-between">
               <span>Fast local rider dispatch across Masbate City & nearby municipalities.</span>
@@ -246,16 +270,16 @@ export default function Home() {
             </div>
           )}
 
-          {/* ELEVATED SEARCH BAR */}
           <form
             onSubmit={(e) => {
               e.preventDefault()
               if (searchQuery.trim() !== '') {
                 setFormData({ ...formData, pickup_address: searchQuery, type: 'pasuyo' })
+                setFormError(null)
                 setShowForm(true)
               }
             }}
-            className="bg-white/95 backdrop-blur-md rounded-2xl p-1.5 pl-4 flex items-center gap-2.5 shadow-[0_8px_20px_rgba(0,0,0,0.12)] border border-white"
+            className="bg-white/95 backdrop-blur-md rounded-2xl p-1.5 pl-4 flex items-center gap-2.5 shadow-[0_8px_20px_rgba(0,0,0,0.14),inset_0_1px_2px_rgba(255,255,255,0.9)] border border-white"
           >
             <Search size={18} className="text-[#00A83E] shrink-0" />
             <input
@@ -270,10 +294,11 @@ export default function Home() {
               onClick={() => {
                 if (!searchQuery.trim()) {
                   setFormData({ ...formData, type: 'pasuyo' })
+                  setFormError(null)
                   setShowForm(true)
                 }
               }}
-              className="bg-[#008F35] text-white text-xs font-extrabold px-4 py-2 rounded-xl hover:bg-[#00782C] shadow-sm transition-colors shrink-0"
+              className="relative overflow-hidden bg-gradient-to-b from-[#24C45E] via-[#009E3B] to-[#00772C] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl border-t border-emerald-200/80 border-b-3 border-b-[#004D1C] shadow-[0_5px_12px_rgba(0,158,59,0.4),inset_0_1px_2px_rgba(255,255,255,0.65)] hover:brightness-105 active:translate-y-[2px] active:border-b-0 transition-all shrink-0"
             >
               Book
             </button>
@@ -292,20 +317,21 @@ export default function Home() {
           </h1>
         </div>
 
-        {/* GLOSSY 3D SERVICE GRID */}
+        {/* 3D GLOSSY SERVICE GRID */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 mb-6">
           {deliveryTypes.map((t) => (
             <button
               key={t.id}
               onClick={() => {
                 setFormData({ ...formData, type: t.id })
+                setFormError(null)
                 setShowForm(true)
               }}
-              className={`group relative overflow-hidden bg-gradient-to-b ${t.cardStyle} border p-4 rounded-[24px] shadow-lg hover:shadow-xl flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 active:scale-[0.97]`}
+              className={`group relative overflow-hidden bg-gradient-to-b ${t.cardStyle} border p-4 rounded-[26px] flex flex-col items-center text-center transition-all duration-150 hover:-translate-y-0.5 active:translate-y-[3px] active:border-b-0 cursor-pointer`}
             >
-              <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent pointer-events-none" />
+              <div className="absolute -inset-x-4 -top-6 h-16 rounded-b-[100%] bg-gradient-to-b from-white/45 via-white/15 to-transparent pointer-events-none" />
 
-              <div className="relative z-10 w-16 h-16 mb-2 flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
+              <div className="relative z-10 w-16 h-16 mb-2 flex items-center justify-center group-hover:scale-105 transition-transform duration-150">
                 <img
                   src={t.img}
                   alt={t.label}
@@ -315,10 +341,10 @@ export default function Home() {
                       target.src = t.fallbackImg
                     }
                   }}
-                  className="w-14 h-14 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.22)]"
+                  className="w-14 h-14 object-contain drop-shadow-[0_8px_10px_rgba(0,0,0,0.28)]"
                 />
               </div>
-              <span className={`relative z-10 font-extrabold ${t.textColor} text-sm leading-tight drop-shadow-xs`}>
+              <span className={`relative z-10 font-extrabold ${t.textColor} text-sm leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]`}>
                 {t.label}
               </span>
               <span className={`relative z-10 text-[10px] font-semibold ${t.subColor} mt-0.5`}>
@@ -330,7 +356,7 @@ export default function Home() {
 
         {/* RECENT ORDERS CARD */}
         {recentOrders.length > 0 && (
-          <div className="mb-6 bg-white/95 backdrop-blur-md rounded-3xl p-4 shadow-[0_6px_22px_rgba(0,0,0,0.05)] border border-gray-100">
+          <div className="mb-6 bg-white/95 backdrop-blur-md rounded-3xl p-4 shadow-[0_8px_24px_rgba(0,0,0,0.06),inset_0_1px_2px_rgba(255,255,255,0.9)] border border-white">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-1.5 text-gray-800 text-xs font-extrabold tracking-tight">
                 <History size={14} className="text-[#00A83E]" /> Recent Bookings
@@ -339,15 +365,16 @@ export default function Home() {
                 View all
               </Link>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            <div className="flex gap-2.5 overflow-x-auto pb-1.5 scrollbar-hide">
               {recentOrders.map((code) => (
                 <Link
                   href={`/track?code=${code}`}
                   key={code}
-                  className="shrink-0 flex items-center gap-1.5 bg-[#009938] text-white font-extrabold text-xs px-3.5 py-1.5 rounded-full shadow-sm hover:bg-[#007D2E] transition-all"
+                  className="relative overflow-hidden shrink-0 flex items-center gap-1.5 bg-gradient-to-b from-[#24C45E] via-[#009E3B] to-[#00772C] text-white font-extrabold text-xs px-4 py-2 rounded-full border-t border-emerald-200/80 border-b-3 border-b-[#004D1C] shadow-[0_6px_14px_rgba(0,158,59,0.35),inset_0_1px_2px_rgba(255,255,255,0.65)] hover:brightness-105 active:translate-y-[2px] active:border-b-0 transition-all"
                 >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-2xs" />
                   {code}
-                  <ChevronRight size={13} className="text-emerald-200" />
+                  <ChevronRight size={13} className="text-emerald-100" />
                 </Link>
               ))}
             </div>
@@ -355,45 +382,48 @@ export default function Home() {
         )}
       </div>
 
-      {/* FLOATING GLASSMORPHIC DOCK + CENTER ACTION BUTTON */}
+      {/* 3D GLOSSY FLOATING DOCK */}
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md">
-        <div className="relative bg-white/90 backdrop-blur-xl border border-white shadow-[0_12px_35px_rgba(0,0,0,0.14)] rounded-[30px] px-3 py-2 flex items-center justify-between">
-          
+        <div className="relative bg-gradient-to-b from-white/95 to-[#F1F5F2]/95 backdrop-blur-xl border-t border-white border-b-3 border-b-gray-300/70 shadow-[0_14px_35px_rgba(0,0,0,0.16),inset_0_2px_3px_rgba(255,255,255,0.95)] rounded-[32px] px-3 py-2 flex items-center justify-between">
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex-1 flex flex-col items-center justify-center py-1 text-[#009938]"
+            className="flex-1 flex flex-col items-center justify-center py-1 text-[#009938] active:translate-y-[1px] transition-transform"
           >
-            <HomeIcon size={21} strokeWidth={2.4} />
+            <HomeIcon size={21} strokeWidth={2.5} />
             <span className="text-[10px] font-extrabold mt-1">Home</span>
           </button>
 
           <Link
             href="/track"
-            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 transition-colors"
+            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 active:translate-y-[1px] transition-all"
           >
-            <ShoppingBag size={21} strokeWidth={2} />
+            <ShoppingBag size={21} strokeWidth={2.1} />
             <span className="text-[10px] font-bold mt-1">Track</span>
           </Link>
 
-          {/* CENTER FLOATING BOOKING TRIGGER */}
           <div className="flex-1 flex justify-center">
             <button
-              onClick={() => setShowForm(true)}
+              onClick={() => {
+                setFormError(null)
+                setShowForm(true)
+              }}
               aria-label="Quick Book"
-              className="-mt-9 w-15 h-15 rounded-full bg-gradient-to-b from-[#1AC95B] via-[#009E3B] to-[#00752B] text-white shadow-[0_10px_24px_rgba(0,168,62,0.5)] ring-4 ring-[#F5F7F2] flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
+              className="relative overflow-hidden -mt-10 w-15 h-15 rounded-full bg-gradient-to-b from-[#34D46E] via-[#00A83E] to-[#00732A] text-white border-t-2 border-emerald-100 border-b-4 border-b-[#004A1A] ring-4 ring-[#F5F7F2] shadow-[0_12px_24px_rgba(0,168,62,0.5),inset_0_3px_5px_rgba(255,255,255,0.75)] flex items-center justify-center hover:brightness-105 active:translate-y-[2px] active:border-b-0 transition-all cursor-pointer"
             >
-              <Plus size={28} strokeWidth={3} />
+              <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 to-transparent pointer-events-none" />
+              <Plus size={28} strokeWidth={3} className="relative z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]" />
             </button>
           </div>
 
           <button
             onClick={() => {
               setFormData({ ...formData, type: 'pasuyo' })
+              setFormError(null)
               setShowForm(true)
             }}
-            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 transition-colors"
+            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 active:translate-y-[1px] transition-all"
           >
-            <Sparkles size={21} strokeWidth={2} />
+            <Sparkles size={21} strokeWidth={2.1} />
             <span className="text-[10px] font-bold mt-1">Pasuyo</span>
           </button>
 
@@ -401,9 +431,9 @@ export default function Home() {
             href="https://m.me/102305574880806"
             target="_blank"
             rel="noreferrer"
-            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 transition-colors"
+            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 active:translate-y-[1px] transition-all"
           >
-            <MessageCircle size={21} strokeWidth={2} />
+            <MessageCircle size={21} strokeWidth={2.1} />
             <span className="text-[10px] font-bold mt-1">Help</span>
           </a>
         </div>
@@ -425,14 +455,14 @@ export default function Home() {
                 </h2>
               </div>
               <button
+                type="button"
                 onClick={() => setShowForm(false)}
-                className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition-colors"
+                className="w-9 h-9 rounded-full bg-gradient-to-b from-white to-gray-100 border border-gray-200 border-b-2 border-b-gray-300 shadow-xs hover:bg-gray-100 flex items-center justify-center text-gray-600 active:translate-y-[1px] transition-all"
               >
                 <X size={18} />
               </button>
             </div>
 
-            {/* Quick Category Switcher Pills inside Modal */}
             <div className="flex gap-2 overflow-x-auto pb-3 mb-4 scrollbar-hide">
               {deliveryTypes.map((t) => {
                 const active = formData.type === t.id
@@ -443,8 +473,8 @@ export default function Home() {
                     onClick={() => setFormData({ ...formData, type: t.id })}
                     className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all ${
                       active
-                        ? 'bg-[#00A83E] text-white shadow-sm'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        ? 'bg-gradient-to-b from-[#24C45E] to-[#008230] text-white border-t border-emerald-200/80 border-b-2 border-b-[#004D1C] shadow-[0_4px_10px_rgba(0,158,59,0.35),inset_0_1px_1px_rgba(255,255,255,0.6)]'
+                        : 'bg-gradient-to-b from-white to-gray-100 text-gray-600 border border-gray-200 border-b-2 border-b-gray-300 hover:brightness-98'
                     }`}
                   >
                     {t.label}
@@ -454,16 +484,30 @@ export default function Home() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 pb-6">
-              <div className="relative">
-                <Store size={19} className="absolute left-4 top-3.5 text-[#00A83E]" />
-                <input
-                  type="text"
-                  placeholder="Store / Pickup Location (e.g. Jollibee)"
-                  required
-                  className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] focus:bg-white transition-all text-sm"
-                  value={formData.pickup_address}
-                  onChange={(e) => setFormData({ ...formData, pickup_address: e.target.value })}
-                />
+              <div>
+                <div className="relative">
+                  <Store size={19} className="absolute left-4 top-3.5 text-[#00A83E]" />
+                  <input
+                    type="text"
+                    placeholder="Store / Pickup Location (e.g. Jollibee)"
+                    required
+                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] focus:bg-white transition-all text-sm"
+                    value={formData.pickup_address}
+                    onChange={(e) => setFormData({ ...formData, pickup_address: e.target.value })}
+                  />
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto pt-2 scrollbar-hide">
+                  {QUICK_PICKUPS.map((spot) => (
+                    <button
+                      key={spot}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, pickup_address: spot })}
+                      className="shrink-0 text-[11px] font-bold bg-gray-100 hover:bg-emerald-50 text-gray-700 hover:text-[#008F35] border border-gray-200/80 px-2.5 py-1 rounded-full transition-colors"
+                    >
+                      {spot}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="relative">
@@ -496,7 +540,7 @@ export default function Home() {
 
                 {!riderPhotoPreview ? (
                   <div className="grid grid-cols-2 gap-2 pt-0.5">
-                    <label className="flex items-center justify-center gap-1.5 bg-white hover:bg-emerald-50 text-gray-800 border border-emerald-200 rounded-xl py-2.5 px-3 text-xs font-bold cursor-pointer transition-colors shadow-2xs">
+                    <label className="flex items-center justify-center gap-1.5 bg-gradient-to-b from-white to-gray-50 hover:to-emerald-50 text-gray-800 border border-emerald-200 border-b-2 border-b-emerald-300/80 rounded-xl py-2.5 px-3 text-xs font-bold cursor-pointer shadow-[0_3px_8px_rgba(0,0,0,0.05),inset_0_1px_1px_rgba(255,255,255,0.9)] active:translate-y-[1px] transition-all">
                       <Camera size={15} className="text-[#009938]" />
                       <span>Take Photo</span>
                       <input
@@ -508,7 +552,7 @@ export default function Home() {
                       />
                     </label>
 
-                    <label className="flex items-center justify-center gap-1.5 bg-white hover:bg-emerald-50 text-gray-800 border border-emerald-200 rounded-xl py-2.5 px-3 text-xs font-bold cursor-pointer transition-colors shadow-2xs">
+                    <label className="flex items-center justify-center gap-1.5 bg-gradient-to-b from-white to-gray-50 hover:to-sky-50 text-gray-800 border border-emerald-200 border-b-2 border-b-emerald-300/80 rounded-xl py-2.5 px-3 text-xs font-bold cursor-pointer shadow-[0_3px_8px_rgba(0,0,0,0.05),inset_0_1px_1px_rgba(255,255,255,0.9)] active:translate-y-[1px] transition-all">
                       <ImageIcon size={15} className="text-sky-600" />
                       <span>Gallery / Screenshot</span>
                       <input
@@ -548,16 +592,43 @@ export default function Home() {
                 )}
               </div>
 
-              <div className="relative">
-                <MapPin size={19} className="absolute left-4 top-3.5 text-[#FF7A00]" />
-                <input
-                  type="text"
-                  placeholder="Drop-off Address (Saan ihahatid?)"
-                  required
-                  className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#FF7A00] focus:bg-white transition-all text-sm"
-                  value={formData.dropoff_address}
-                  onChange={(e) => setFormData({ ...formData, dropoff_address: e.target.value })}
-                />
+              <div className="space-y-2">
+                <div className="relative">
+                  <MapPin size={19} className="absolute left-4 top-3.5 text-[#FF7A00]" />
+                  <input
+                    type="text"
+                    placeholder="Drop-off Address (Saan ihahatid?)"
+                    required
+                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#FF7A00] focus:bg-white transition-all text-sm"
+                    value={formData.dropoff_address}
+                    onChange={(e) => setFormData({ ...formData, dropoff_address: e.target.value })}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, area: 'city' })}
+                    className={`py-2 px-3 rounded-xl text-xs font-extrabold border transition-all ${
+                      formData.area === 'city'
+                        ? 'bg-emerald-50 text-[#008F35] border-emerald-300 shadow-2xs'
+                        : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
+                    }`}
+                  >
+                    🏙️ Masbate City
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, area: 'nearby' })}
+                    className={`py-2 px-3 rounded-xl text-xs font-extrabold border transition-all ${
+                      formData.area === 'nearby'
+                        ? 'bg-orange-50 text-[#D96500] border-orange-300 shadow-2xs'
+                        : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
+                    }`}
+                  >
+                    🛵 Nearby Area
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -614,12 +685,20 @@ export default function Home() {
                 </div>
               )}
 
+              {formError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3.5 py-2.5 rounded-xl">
+                  ⚠️ {formError}
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-gradient-to-r from-[#00B844] to-[#008530] text-white py-4 rounded-2xl shadow-[0_10px_25px_-5px_rgba(0,168,62,0.5)] hover:-translate-y-0.5 active:scale-[0.98] font-extrabold text-base transition-all mt-2 disabled:opacity-60"
+                className="relative overflow-hidden w-full bg-gradient-to-b from-[#28C766] via-[#00A83E] to-[#00732A] text-white py-4 rounded-2xl border-t-2 border-emerald-200/80 border-b-4 border-b-[#004A1A] shadow-[0_12px_25px_-5px_rgba(0,168,62,0.5),inset_0_2px_3px_rgba(255,255,255,0.65)] hover:brightness-105 active:translate-y-[2px] active:border-b-0 font-extrabold text-base transition-all mt-2 disabled:opacity-60 cursor-pointer"
               >
-                {loading ? 'Submitting Order...' : 'Confirm & Book Rider'}
+                <span className="relative z-10">
+                  {loading ? 'Submitting Order...' : 'Confirm & Book Rider'}
+                </span>
               </button>
             </form>
           </div>

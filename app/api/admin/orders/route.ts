@@ -35,12 +35,20 @@ export async function PUT() {
 export async function PATCH(request: Request) {
   try {
     const body = await request.json()
-    
-    // Only update the fields that are actually provided in the request
-    const updates: any = {}
-    if (body.status) updates.status = body.status
-    if (body.fee !== undefined) updates.fee = body.fee
+
+    if (!body.id) {
+      return NextResponse.json({ error: 'Missing order id' }, { status: 400 })
+    }
+
+    const updates: Record<string, any> = {}
+    if (body.status !== undefined) updates.status = body.status
+    if (body.fee !== undefined) updates.fee = Number(body.fee)
     if (body.rider_id !== undefined) updates.rider_id = body.rider_id
+    if (body.payment_status !== undefined) updates.payment_status = body.payment_status
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
+    }
 
     const { error } = await supabaseAdmin
       .from('orders')
