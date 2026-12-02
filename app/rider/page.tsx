@@ -9,11 +9,12 @@ import {
   PackageCheck,
   CheckCircle2,
   Navigation,
-  Map,
+  MapPin,
   Image as ImageIcon,
   Receipt,
   ExternalLink,
   Check,
+  X,
 } from 'lucide-react'
 
 const QUICK_FEES = [40, 50, 60, 80]
@@ -34,6 +35,7 @@ export default function RiderDashboard() {
   const [orders, setOrders] = useState<any[]>([])
   const [feeDrafts, setFeeDrafts] = useState<Record<number, string>>({})
   const [savedFeeOrderId, setSavedFeeOrderId] = useState<number | null>(null)
+  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState<string | null>(null)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const focusedFeeOrderId = useRef<number | null>(null)
@@ -183,6 +185,45 @@ export default function RiderDashboard() {
         </div>
       )}
 
+      {/* COMPACT GCASH RECEIPT MODAL */}
+      {receiptPreviewUrl && (
+        <div
+          onClick={() => setReceiptPreviewUrl(null)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-md w-full p-4 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-black text-gray-900 text-sm">GCash Receipt</h3>
+              <div className="flex items-center gap-2">
+                <a
+                  href={receiptPreviewUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-xl"
+                >
+                  Full Size <ExternalLink size={12} />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setReceiptPreviewUrl(null)}
+                  className="p-1.5 rounded-xl bg-gray-100 text-gray-600"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+            <img
+              src={receiptPreviewUrl}
+              alt="GCash payment receipt"
+              className="w-full max-h-[65vh] object-contain rounded-2xl bg-gray-50 border border-gray-100"
+            />
+          </div>
+        </div>
+      )}
+
       <div className="max-w-md mx-auto">
         <div className="flex justify-between items-center mb-6 bg-white/90 backdrop-blur-xl p-4 rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.06)] border border-white">
           <div className="flex items-center gap-3 min-w-0">
@@ -239,17 +280,12 @@ export default function RiderDashboard() {
                   />
 
                   <div className="p-5 sm:p-6">
-                    <div className="flex justify-between items-start gap-2 mb-5">
+                    <div className="flex justify-between items-start gap-2 mb-4">
                       <div>
                         <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">
                           Tracking Code
                         </span>
                         <h2 className="font-black text-2xl text-gray-900">{order.code}</h2>
-                        {order.payment_method === 'gcash' && (
-                          <span className="inline-block mt-1 text-[10px] font-extrabold bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full uppercase">
-                            📱 GCash Payment
-                          </span>
-                        )}
                       </div>
                       <span
                         className={`text-[10px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider shrink-0 ${
@@ -262,6 +298,27 @@ export default function RiderDashboard() {
                       </span>
                     </div>
 
+                    {/* COMPACT PAYMENT & GCASH RECEIPT ROW (LIKE ADMIN SIDE) */}
+                    {(order.payment_method === 'gcash' || receiptUrl) && (
+                      <div className="flex items-center gap-2 flex-wrap mb-4">
+                        {order.payment_method === 'gcash' && (
+                          <span className="text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200/80 px-2.5 py-1 rounded-xl">
+                            📱 GCash {order.payment_status === 'paid' ? '• Paid' : '• Check Receipt'}
+                          </span>
+                        )}
+                        {receiptUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setReceiptPreviewUrl(receiptUrl)}
+                            className="inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-700 underline bg-blue-50/70 hover:bg-blue-100/80 border border-blue-200/80 px-2.5 py-1 rounded-xl transition-colors"
+                          >
+                            <Receipt size={13} className="shrink-0" />
+                            <span>Receipt</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+
                     <div className="relative pl-6 mb-5">
                       <div className="absolute left-[9px] top-2 bottom-2 w-0.5 bg-gray-200" />
                       <div className="relative mb-5">
@@ -273,12 +330,14 @@ export default function RiderDashboard() {
                       </div>
                       <div className="relative">
                         <div className="absolute -left-6 top-1 w-3 h-3 bg-[#FF7A00] rounded-full border-2 border-white shadow-sm" />
-                        <div className="flex justify-between items-start gap-2">
-                          <div>
+                        <div className="flex justify-between items-center gap-2">
+                          <div className="min-w-0">
                             <p className="text-[10px] font-extrabold text-gray-400 uppercase mb-0.5">
                               Drop-off ({order.area || 'city'})
                             </p>
-                            <p className="text-sm text-gray-900 font-bold">{order.dropoff_address}</p>
+                            <p className="text-sm text-gray-900 font-bold break-words">
+                              {order.dropoff_address}
+                            </p>
                           </div>
                           <a
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -286,9 +345,10 @@ export default function RiderDashboard() {
                             )}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="bg-blue-50 text-blue-600 p-2.5 rounded-xl hover:bg-blue-100 transition-colors shrink-0"
-                            aria-label="Open in Google Maps"
+                            className="w-9 h-9 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors shrink-0 flex items-center justify-center border border-blue-200/70"
+                            aria-label="Open drop-off in Google Maps"
                           >
+                            <MapPin size={17} strokeWidth={2.3} />
                           </a>
                         </div>
                       </div>
@@ -304,7 +364,7 @@ export default function RiderDashboard() {
                     )}
 
                     {photoUrl && (
-                      <div className="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200/80 mb-4">
+                      <div className="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200/80 mb-5">
                         <div className="flex items-center justify-between mb-2">
                           <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-950 uppercase tracking-wider">
                             <ImageIcon size={14} className="text-[#009938]" /> Customer Reference Photo
@@ -322,32 +382,7 @@ export default function RiderDashboard() {
                           <img
                             src={photoUrl}
                             alt="Customer order reference"
-                            className="w-full max-h-56 object-cover rounded-xl border border-emerald-200/70 bg-white"
-                          />
-                        </a>
-                      </div>
-                    )}
-
-                    {receiptUrl && (
-                      <div className="bg-blue-50/80 p-3 rounded-2xl border border-blue-200/80 mb-5">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-blue-950 uppercase tracking-wider">
-                            <Receipt size={14} className="text-blue-600" /> GCash Receipt Photo
-                          </span>
-                          <a
-                            href={receiptUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
-                          >
-                            Full View <ExternalLink size={12} />
-                          </a>
-                        </div>
-                        <a href={receiptUrl} target="_blank" rel="noreferrer" className="block">
-                          <img
-                            src={receiptUrl}
-                            alt="GCash payment receipt"
-                            className="w-full max-h-56 object-cover rounded-xl border border-blue-200/70 bg-white"
+                            className="w-full max-h-52 object-cover rounded-xl border border-emerald-200/70 bg-white"
                           />
                         </a>
                       </div>
