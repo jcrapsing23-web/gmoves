@@ -229,7 +229,7 @@ export default function Home() {
       )}
 
       {/* PREMIUM LAYERED HERO HEADER */}
-      <div className="relative bg-gradient-to-br from-[#00B844] via-[#009938] to-[#00752B] rounded-b-[36px] pt-7 pb-7 px-5 shadow-[0_12px_30px_-10px_rgba(0,168,62,0.45)] overflow-hidden">
+      <div className="relative bg-gradient-to-br from-[#00B844] via-[#009938] to-[#00752B] rounded-b-[36px] pt-7 pb-7 px-5 shadow-[0_12px_28px_-12px_rgba(0,168,62,0.35)] overflow-hidden">
         <div className="absolute -top-12 -right-12 w-44 h-44 bg-white/15 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute bottom-0 left-6 w-32 h-32 bg-emerald-300/15 rounded-full blur-xl pointer-events-none" />
 
@@ -241,35 +241,36 @@ export default function Home() {
               </span>
               <button
                 onClick={() => setShowCoverageBanner(!showCoverageBanner)}
-                className="flex items-center gap-1.5 bg-white/20 hover:bg-white/25 backdrop-blur-md border-t border-white/50 border-b-2 border-b-black/20 px-3.5 py-1.5 rounded-full font-bold text-xs text-white shadow-[0_4px_10px_rgba(0,0,0,0.15),inset_0_1px_1px_rgba(255,255,255,0.5)] transition-all active:translate-y-[1px]"
+                className="flex items-center gap-1.5 bg-white/25 hover:bg-white/30 backdrop-blur-md border-t border-white/75 border-b-2 border-b-white/35 px-3.5 py-1.5 rounded-full font-bold text-xs text-white shadow-[0_4px_12px_rgba(255,255,255,0.18),inset_0_1px_2px_rgba(255,255,255,0.75)] transition-all active:translate-y-[1px]"
               >
-                <MapPin size={13} className="text-amber-300" />
+                <MapPin size={13} className="text-amber-200" />
                 <span>Masbate City & Nearby</span>
                 <ChevronRight size={13} className={`transition-transform duration-200 ${showCoverageBanner ? '-rotate-90' : 'rotate-90'}`} />
               </button>
             </div>
 
             <div className="relative shrink-0">
-              <div className="w-14 h-14 bg-gradient-to-b from-white to-gray-100 rounded-2xl p-0.5 border-t-2 border-white border-b-3 border-b-emerald-950/30 shadow-[0_8px_16px_rgba(0,0,0,0.22),inset_0_2px_3px_rgba(255,255,255,0.9)] overflow-hidden flex items-center justify-center">
+              <div className="w-14 h-14 bg-gradient-to-b from-white via-[#F9FBF9] to-[#EAF3EC] rounded-2xl p-0.5 border-t-2 border-white border-b-3 border-b-white/70 shadow-[0_8px_18px_rgba(255,255,255,0.28),inset_0_2px_4px_rgba(255,255,255,0.95)] overflow-hidden flex items-center justify-center">
                 <img
                   src="/logo.png"
                   alt="GMOVES"
                   className="w-full h-full object-contain scale-110"
                 />
               </div>
-              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-[#008C33] rounded-full shadow-sm" />
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-gradient-to-b from-white via-amber-200 to-amber-400 border-2 border-white rounded-full shadow-xs" />
             </div>
           </div>
 
           {showCoverageBanner && (
-            <div className="mb-4 bg-black/20 backdrop-blur-md border border-white/15 text-emerald-50 text-xs px-4 py-2.5 rounded-2xl flex items-center justify-between">
+            <div className="mb-4 bg-white/15 backdrop-blur-md border border-white/30 text-white text-xs px-4 py-2.5 rounded-2xl flex items-center justify-between">
               <span>Fast local rider dispatch across Masbate City & nearby municipalities.</span>
-              <button onClick={() => setShowCoverageBanner(false)} className="ml-2 text-white/70 hover:text-white">
+              <button onClick={() => setShowCoverageBanner(false)} className="ml-2 text-white/80 hover:text-white">
                 <X size={14} />
               </button>
             </div>
           )}
 
+          {/* ELEVATED SEARCH BAR + LIGHT GLOSSY BOOK BUTTON */}
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -279,7 +280,7 @@ export default function Home() {
                 setShowForm(true)
               }
             }}
-            className="bg-white/95 backdrop-blur-md rounded-2xl p-1.5 pl-4 flex items-center gap-2.5 shadow-[0_8px_20px_rgba(0,0,0,0.14),inset_0_1px_2px_rgba(255,255,255,0.9)] border border-white"
+            className="bg-white/98 backdrop-blur-md rounded-2xl p-1.5 pl-4 flex items-center gap-2.5 shadow-[0_8px_22px_rgba(255,255,255,0.22),inset_0_1px_2px_rgba(255,255,255,1)] border border-white"
           >
             <Search size={18} className="text-[#00A83E] shrink-0" />
             <input
@@ -298,9 +299,10 @@ export default function Home() {
                   setShowForm(true)
                 }
               }}
-              className="relative overflow-hidden bg-gradient-to-b from-[#24C45E] via-[#009E3B] to-[#00772C] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl border-t border-emerald-200/80 border-b-3 border-b-[#004D1C] shadow-[0_5px_12px_rgba(0,158,59,0.4),inset_0_1px_2px_rgba(255,255,255,0.65)] hover:brightness-105 active:translate-y-[2px] active:border-b-0 transition-all shrink-0"
+              className="relative overflow-hidden bg-gradient-to-b from-[#45DF7D] via-[#13B04B] to-[#088E38] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl border-t-2 border-white/90 border-b-2 border-b-[#6EE79A] shadow-[0_6px_14px_rgba(36,196,94,0.38),inset_0_2px_3px_rgba(255,255,255,0.85)] hover:brightness-105 active:translate-y-[1px] transition-all shrink-0"
             >
-              Book
+              <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/55 to-transparent pointer-events-none" />
+              <span className="relative z-10 drop-shadow-[0_1px_1px_rgba(0,0,0,0.16)]">Book</span>
             </button>
           </form>
         </div>
@@ -370,11 +372,11 @@ export default function Home() {
                 <Link
                   href={`/track?code=${code}`}
                   key={code}
-                  className="relative overflow-hidden shrink-0 flex items-center gap-1.5 bg-gradient-to-b from-[#24C45E] via-[#009E3B] to-[#00772C] text-white font-extrabold text-xs px-4 py-2 rounded-full border-t border-emerald-200/80 border-b-3 border-b-[#004D1C] shadow-[0_6px_14px_rgba(0,158,59,0.35),inset_0_1px_2px_rgba(255,255,255,0.65)] hover:brightness-105 active:translate-y-[2px] active:border-b-0 transition-all"
+                  className="relative overflow-hidden shrink-0 flex items-center gap-1.5 bg-gradient-to-b from-[#3AD872] via-[#10A846] to-[#078534] text-white font-extrabold text-xs px-4 py-2 rounded-full border-t-2 border-white/85 border-b-2 border-b-[#86EFAC] shadow-[0_6px_14px_rgba(16,168,70,0.28),inset_0_2px_3px_rgba(255,255,255,0.8)] hover:brightness-105 active:translate-y-[1px] transition-all"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-2xs" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-white shadow-2xs" />
                   {code}
-                  <ChevronRight size={13} className="text-emerald-100" />
+                  <ChevronRight size={13} className="text-white/90" />
                 </Link>
               ))}
             </div>
@@ -382,9 +384,9 @@ export default function Home() {
         )}
       </div>
 
-      {/* 3D GLOSSY FLOATING DOCK */}
+      {/* 3D GLOSSY FLOATING DOCK + LIGHT GLOSSY CENTER CIRCLE */}
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md">
-        <div className="relative bg-gradient-to-b from-white/95 to-[#F1F5F2]/95 backdrop-blur-xl border-t border-white border-b-3 border-b-gray-300/70 shadow-[0_14px_35px_rgba(0,0,0,0.16),inset_0_2px_3px_rgba(255,255,255,0.95)] rounded-[32px] px-3 py-2 flex items-center justify-between">
+        <div className="relative bg-gradient-to-b from-white via-[#FAFDFB] to-[#EEF6F0] backdrop-blur-xl border-t-2 border-white border-b-2 border-b-white/90 shadow-[0_12px_28px_rgba(16,168,70,0.16),inset_0_2px_4px_rgba(255,255,255,1)] rounded-[32px] px-3 py-2 flex items-center justify-between">
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="flex-1 flex flex-col items-center justify-center py-1 text-[#009938] active:translate-y-[1px] transition-transform"
@@ -401,6 +403,7 @@ export default function Home() {
             <span className="text-[10px] font-bold mt-1">Track</span>
           </Link>
 
+          {/* LIGHT GLOSSY CENTER FLOATING BOOKING CIRCLE */}
           <div className="flex-1 flex justify-center">
             <button
               onClick={() => {
@@ -408,10 +411,10 @@ export default function Home() {
                 setShowForm(true)
               }}
               aria-label="Quick Book"
-              className="relative overflow-hidden -mt-10 w-15 h-15 rounded-full bg-gradient-to-b from-[#34D46E] via-[#00A83E] to-[#00732A] text-white border-t-2 border-emerald-100 border-b-4 border-b-[#004A1A] ring-4 ring-[#F5F7F2] shadow-[0_12px_24px_rgba(0,168,62,0.5),inset_0_3px_5px_rgba(255,255,255,0.75)] flex items-center justify-center hover:brightness-105 active:translate-y-[2px] active:border-b-0 transition-all cursor-pointer"
+              className="relative overflow-hidden -mt-10 w-15 h-15 rounded-full bg-gradient-to-b from-[#5CE68E] via-[#1EC258] to-[#0D9A40] text-white border-t-2 border-white border-b-2 border-b-[#A7F3D0] ring-4 ring-white shadow-[0_10px_22px_rgba(30,194,88,0.36),0_0_0_1px_rgba(255,255,255,0.85),inset_0_3px_6px_rgba(255,255,255,0.92)] flex items-center justify-center hover:brightness-105 active:translate-y-[1px] transition-all cursor-pointer"
             >
-              <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 to-transparent pointer-events-none" />
-              <Plus size={28} strokeWidth={3} className="relative z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]" />
+              <div className="absolute inset-x-1 top-0.5 h-1/2 rounded-t-full bg-gradient-to-b from-white/75 via-white/25 to-transparent pointer-events-none" />
+              <Plus size={28} strokeWidth={3} className="relative z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]" />
             </button>
           </div>
 
@@ -473,7 +476,7 @@ export default function Home() {
                     onClick={() => setFormData({ ...formData, type: t.id })}
                     className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all ${
                       active
-                        ? 'bg-gradient-to-b from-[#24C45E] to-[#008230] text-white border-t border-emerald-200/80 border-b-2 border-b-[#004D1C] shadow-[0_4px_10px_rgba(0,158,59,0.35),inset_0_1px_1px_rgba(255,255,255,0.6)]'
+                        ? 'bg-gradient-to-b from-[#3AD872] to-[#0E9A40] text-white border-t border-white/85 border-b-2 border-b-[#86EFAC] shadow-[0_4px_10px_rgba(16,168,70,0.28),inset_0_1px_2px_rgba(255,255,255,0.75)]'
                         : 'bg-gradient-to-b from-white to-gray-100 text-gray-600 border border-gray-200 border-b-2 border-b-gray-300 hover:brightness-98'
                     }`}
                   >
@@ -694,9 +697,10 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={loading}
-                className="relative overflow-hidden w-full bg-gradient-to-b from-[#28C766] via-[#00A83E] to-[#00732A] text-white py-4 rounded-2xl border-t-2 border-emerald-200/80 border-b-4 border-b-[#004A1A] shadow-[0_12px_25px_-5px_rgba(0,168,62,0.5),inset_0_2px_3px_rgba(255,255,255,0.65)] hover:brightness-105 active:translate-y-[2px] active:border-b-0 font-extrabold text-base transition-all mt-2 disabled:opacity-60 cursor-pointer"
+                className="relative overflow-hidden w-full bg-gradient-to-b from-[#3AD872] via-[#10A846] to-[#078534] text-white py-4 rounded-2xl border-t-2 border-white/90 border-b-2 border-b-[#86EFAC] shadow-[0_10px_22px_rgba(16,168,70,0.35),inset_0_2px_4px_rgba(255,255,255,0.85)] hover:brightness-105 active:translate-y-[1px] font-extrabold text-base transition-all mt-2 disabled:opacity-60 cursor-pointer"
               >
-                <span className="relative z-10">
+                <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/45 to-transparent pointer-events-none" />
+                <span className="relative z-10 drop-shadow-[0_1px_1px_rgba(0,0,0,0.16)]">
                   {loading ? 'Submitting Order...' : 'Confirm & Book Rider'}
                 </span>
               </button>
