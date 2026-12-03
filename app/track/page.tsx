@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
+import OrderChat from '../components/OrderChat'
 import {
   Search,
   ArrowLeft,
@@ -228,6 +229,13 @@ export default function TrackOrder() {
                 )}
               </div>
             )}
+
+            <OrderChat
+              orderCode={order.code}
+              role="customer"
+              senderLabel={order.customer_name || 'Customer'}
+              defaultOpen={true}
+            />
 
             {Array.isArray(order.order_status_log) && order.order_status_log.length > 0 && (
               <div>

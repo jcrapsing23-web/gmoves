@@ -5,7 +5,8 @@ import { supabase } from '@/lib/supabase'
 import {
   User, Phone, MapPin, Store, CreditCard, FileText,
   CheckCircle2, History, Search, ChevronRight,
-  MessageCircle, Home as HomeIcon, ShoppingBag, Plus, Sparkles, X, Camera, Image as ImageIcon, Trash2
+  MessageCircle, Home as HomeIcon, ShoppingBag, Plus, Sparkles, X, Camera, Image as ImageIcon, Trash2,
+  UtensilsCrossed, ExternalLink, Building2, Compass, Tag
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -21,6 +22,7 @@ type DeliveryType = {
 }
 
 const QUICK_PICKUPS = ['Jollibee', 'LCC', 'Mercury / Pharmacy', 'Public Market']
+const FOODHUB_MENU_URL = 'https://www.facebook.com/share/1E7sAnAtMh/?mibextid=wwXIfr'
 
 export default function Home() {
   const [formData, setFormData] = useState({
@@ -28,6 +30,8 @@ export default function Home() {
     pickup_address: '', dropoff_address: '', area: 'city',
     payment_method: 'cash', notes: '',
   })
+  const [foodItems, setFoodItems] = useState('')
+  const [needMenuCheck, setNeedMenuCheck] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [riderPhoto, setRiderPhoto] = useState<File | null>(null)
   const [riderPhotoPreview, setRiderPhotoPreview] = useState<string | null>(null)
@@ -102,11 +106,31 @@ export default function Home() {
         orderPhotoUrl = await uploadToProofsBucket(riderPhoto, 'order_ref')
       }
 
+      const noteSegments: string[] = []
+      if (formData.type === 'food') {
+        if (needMenuCheck) {
+          noteSegments.push('[Need Menu / Price Check First]')
+        }
+        if (foodItems.trim()) {
+          noteSegments.push(`Food Order:\n${foodItems.trim()}`)
+        }
+      }
+      if (formData.notes.trim()) {
+        noteSegments.push(
+          formData.type === 'food' && (foodItems.trim() || needMenuCheck)
+            ? `Instructions: ${formData.notes.trim()}`
+            : formData.notes.trim()
+        )
+      }
+
+      const combinedNotes = noteSegments.join('\n\n')
+
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
+          notes: combinedNotes,
           proof_url: proofUrl,
           order_proof_url: orderPhotoUrl,
         }),
@@ -125,6 +149,8 @@ export default function Home() {
           customer_name: '', customer_phone: '', type: 'food',
           pickup_address: '', dropoff_address: '', area: 'city', payment_method: 'cash', notes: '',
         })
+        setFoodItems('')
+        setNeedMenuCheck(false)
         setFile(null)
         setRiderPhoto(null)
         setRiderPhotoPreview(null)
@@ -492,7 +518,7 @@ export default function Home() {
                   <Store size={19} className="absolute left-4 top-3.5 text-[#00A83E]" />
                   <input
                     type="text"
-                    placeholder="Store / Pickup Location (e.g. Jollibee)"
+                    placeholder="Store / Pickup Location (e.g. Jollibee, FoodHub)"
                     required
                     className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] focus:bg-white transition-all text-sm"
                     value={formData.pickup_address}
@@ -513,12 +539,68 @@ export default function Home() {
                 </div>
               </div>
 
+              {/* DEDICATED FOODHUB / MENU HELPER & FOOD ITEMS FIELD */}
+              {formData.type === 'food' && (
+                <div className="bg-amber-50/75 border border-amber-200/80 rounded-2xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-950">
+                      <UtensilsCrossed size={15} className="text-[#D96500]" />
+                      <span>Food Order & Menu</span>
+                    </div>
+                    <a
+                      href={FOODHUB_MENU_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#D96500] bg-white hover:bg-amber-100/70 border border-amber-200 px-2.5 py-1 rounded-full shadow-2xs transition-colors"
+                    >
+                      <span>View Menu on FB</span>
+                      <ExternalLink size={11} />
+                    </a>
+                  </div>
+
+                  <p className="text-[11px] text-amber-900/80 leading-snug">
+                    Not sure about the prices or available dishes? Check the menu on Facebook or tap below so our team/rider can confirm prices first.
+                  </p>
+
+                  <textarea
+                    rows={2}
+                    required={!needMenuCheck}
+                    placeholder="List your food order & quantities (e.g. 2x Chickenjoy w/ rice, 1x Halo-Halo)"
+                    className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#D96500] transition-all resize-none text-sm leading-relaxed"
+                    value={foodItems}
+                    onChange={(e) => setFoodItems(e.target.value)}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setNeedMenuCheck(!needMenuCheck)}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-extrabold border transition-all ${
+                      needMenuCheck
+                        ? 'bg-[#D96500] text-white border-[#B85400]'
+                        : 'bg-white text-gray-700 border-amber-200 hover:bg-amber-100/50'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Tag size={14} className={needMenuCheck ? 'text-white' : 'text-[#D96500]'} />
+                      <span>Need menu / price check before buying</span>
+                    </span>
+                    <span className="text-[10px] uppercase tracking-wider">
+                      {needMenuCheck ? 'Selected' : 'Tap'}
+                    </span>
+                  </button>
+                </div>
+              )}
+
               <div className="relative">
                 <FileText size={19} className="absolute left-4 top-3.5 text-gray-400" />
                 <textarea
-                  rows={3}
-                  required
-                  placeholder="Order items, questions, or errand details for the rider (e.g. 2pc Chickenjoy, check if large size is available)"
+                  rows={formData.type === 'food' ? 2 : 3}
+                  required={formData.type !== 'food'}
+                  placeholder={
+                    formData.type === 'food'
+                      ? 'Optional rider instructions (e.g. No ice on drinks, spicy if available, landmark)'
+                      : 'Order items, questions, or errand details for the rider (e.g. 2pc Chickenjoy, check if large size is available)'
+                  }
                   className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] focus:bg-white transition-all resize-none text-sm leading-relaxed"
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -612,24 +694,26 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, area: 'city' })}
-                    className={`py-2 px-3 rounded-xl text-xs font-extrabold border transition-all ${
+                    className={`py-2 px-3 rounded-xl text-xs font-extrabold border transition-all inline-flex items-center justify-center gap-1.5 ${
                       formData.area === 'city'
                         ? 'bg-emerald-50 text-[#008F35] border-emerald-300 shadow-2xs'
                         : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
                     }`}
                   >
-                    🏙️ Masbate City
+                    <Building2 size={14} />
+                    <span>Masbate City</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, area: 'nearby' })}
-                    className={`py-2 px-3 rounded-xl text-xs font-extrabold border transition-all ${
+                    className={`py-2 px-3 rounded-xl text-xs font-extrabold border transition-all inline-flex items-center justify-center gap-1.5 ${
                       formData.area === 'nearby'
                         ? 'bg-orange-50 text-[#D96500] border-orange-300 shadow-2xs'
                         : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
                     }`}
                   >
-                    🛵 Nearby Area
+                    <Compass size={14} />
+                    <span>Nearby Area</span>
                   </button>
                 </div>
               </div>
@@ -666,8 +750,8 @@ export default function Home() {
                   value={formData.payment_method}
                   onChange={(e) => setFormData({ ...formData, payment_method: e.target.value })}
                 >
-                  <option value="cash">💵 Cash on Delivery</option>
-                  <option value="gcash">📱 GCash</option>
+                  <option value="cash">Cash on Delivery</option>
+                  <option value="gcash">GCash</option>
                 </select>
                 <div className="absolute right-4 top-3.5 pointer-events-none text-gray-400">
                   <ChevronRight size={19} className="rotate-90" />

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
+import { playAlertChime, requestBrowserAlertPermission, showBrowserAlert } from '@/lib/alerts'
+import { formatWaitTime, parseOrderMeta } from '@/lib/order-helpers'
 import {
   Package,
   User,
@@ -21,37 +23,66 @@ import {
   CheckCircle2,
   Ban,
   Check,
+  Bell,
 } from 'lucide-react'
 
 type StatusFilter = 'all' | 'new' | 'assigned' | 'picked_up' | 'delivered' | 'cancelled'
 
-function extractAttachedPhoto(order: any): { cleanNotes: string; photoUrl: string | null } {
-  const rawNotes = typeof order?.notes === 'string' ? order.notes : ''
-  const match = rawNotes.match(/\[Attached Photo:\s*(https?:\/\/[^\]]+)\]/i)
-  const photoUrl = order?.order_proof_url || (match ? match[1].trim() : null)
-  const cleanNotes = rawNotes
-    .replace(/\[Attached Photo:\s*https?:\/\/[^\]]+\]/gi, '')
-    .trim()
-
-  return { cleanNotes, photoUrl }
-}
+const CANCEL_REASONS = [
+  'No rider available right now',
+  'Store closed or item out of stock',
+  'Long wait / queue delay',
+  'Customer requested cancellation',
+  'Unable to reach customer',
+]
 
 export default function AdminDashboard() {
   const [orders, setOrders] = useState<any[]>([])
   const [riders, setRiders] = useState<any[]>([])
   const [feeDrafts, setFeeDrafts] = useState<Record<number, string>>({})
   const [savedFeeOrderId, setSavedFeeOrderId] = useState<number | null>(null)
+  const [soundEnabled, setSoundEnabled] = useState(true)
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [previewPhoto, setPreviewPhoto] = useState<{ title: string; url: string } | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<any | null>(null)
+  const [selectedCancelReason, setSelectedCancelReason] = useState(CANCEL_REASONS[0])
+  const [customCancelReason, setCustomCancelReason] = useState('')
+  const [, setNowTick] = useState(0)
   const focusedFeeOrderId = useRef<number | null>(null)
+  const hasLoadedOnceRef = useRef(false)
+  const knownOrderIdsRef = useRef<Set<number>>(new Set())
   const router = useRouter()
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick((t) => t + 1), 30000)
+    return () => clearInterval(timer)
+  }, [])
 
   const fetchOrders = async () => {
     const res = await fetch('/api/admin/orders')
     const data = await res.json()
     if (data.orders) {
+      const incomingIds = new Set<number>(data.orders.map((o: any) => Number(o.id)))
+
+      if (hasLoadedOnceRef.current) {
+        const brandNewOrders = data.orders.filter(
+          (o: any) => !knownOrderIdsRef.current.has(Number(o.id)) && o.status === 'new'
+        )
+        if (brandNewOrders.length > 0) {
+          const newest = brandNewOrders[0]
+          if (soundEnabled) playAlertChime()
+          showBrowserAlert(
+            'G-Moves: New Order Received',
+            `${newest.code} from ${newest.customer_name || 'Customer'} → ${newest.dropoff_address}`
+          )
+        }
+      } else {
+        hasLoadedOnceRef.current = true
+      }
+
+      knownOrderIdsRef.current = incomingIds
       setOrders(data.orders)
       setFeeDrafts((prev) => {
         const next: Record<number, string> = {}
@@ -109,7 +140,16 @@ export default function AdminDashboard() {
       supabase.removeChannel(channel)
       clearInterval(interval)
     }
-  }, [])
+  }, [soundEnabled])
+
+  const handleToggleAlerts = async () => {
+    const nextEnabled = !soundEnabled
+    setSoundEnabled(nextEnabled)
+    if (nextEnabled) {
+      await requestBrowserAlertPermission()
+      playAlertChime()
+    }
+  }
 
   const assignRider = async (orderId: number, riderId: string, currentStatus?: string) => {
     if (!riderId) return
@@ -129,6 +169,42 @@ export default function AdminDashboard() {
       body: JSON.stringify({ id, status: newStatus }),
     })
     if (res.ok) fetchOrders()
+  }
+
+  const openCancelModal = (order: any) => {
+    setCancelTarget(order)
+    setSelectedCancelReason(CANCEL_REASONS[0])
+    setCustomCancelReason('')
+  }
+
+  const confirmCancelOrder = async () => {
+    if (!cancelTarget) return
+    const reasonText =
+      selectedCancelReason === 'Other'
+        ? customCancelReason.trim() || 'Cancelled by dispatch'
+        : customCancelReason.trim()
+        ? `${selectedCancelReason} — ${customCancelReason.trim()}`
+        : selectedCancelReason
+
+    const existingNotes = typeof cancelTarget.notes === 'string' ? cancelTarget.notes.trim() : ''
+    const updatedNotes = existingNotes
+      ? `${existingNotes}\n[Cancelled Reason: ${reasonText}]`
+      : `[Cancelled Reason: ${reasonText}]`
+
+    const res = await fetch('/api/admin/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: cancelTarget.id,
+        status: 'cancelled',
+        notes: updatedNotes,
+      }),
+    })
+
+    if (res.ok) {
+      setCancelTarget(null)
+      fetchOrders()
+    }
   }
 
   const togglePaymentStatus = async (order: any) => {
@@ -254,6 +330,81 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {cancelTarget && (
+        <div
+          onClick={() => setCancelTarget(null)}
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-extrabold uppercase text-red-600">
+                  Cancel Order • {cancelTarget.code}
+                </p>
+                <h3 className="font-black text-gray-900 text-base">Select Cancellation Reason</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                className="p-1.5 rounded-xl bg-gray-100 text-gray-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {[...CANCEL_REASONS, 'Other'].map((reason) => (
+                <button
+                  key={reason}
+                  type="button"
+                  onClick={() => setSelectedCancelReason(reason)}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-2xl text-xs font-extrabold border transition-colors ${
+                    selectedCancelReason === reason
+                      ? 'bg-red-50 text-red-700 border-red-300'
+                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                  }`}
+                >
+                  {reason}
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">
+                Extra Note for Customer (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Store closed early due to rain"
+                value={customCancelReason}
+                onChange={(e) => setCustomCancelReason(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-red-400"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                className="flex-1 py-2.5 rounded-xl text-xs font-extrabold bg-gray-100 text-gray-700 hover:bg-gray-200"
+              >
+                Keep Order
+              </button>
+              <button
+                type="button"
+                onClick={confirmCancelOrder}
+                className="flex-1 py-2.5 rounded-xl text-xs font-extrabold bg-red-600 text-white hover:bg-red-700"
+              >
+                Confirm Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-[1400px] mx-auto">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 bg-white/95 backdrop-blur-md p-5 rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.05)] border border-white gap-4">
           <div className="flex items-center gap-3.5">
@@ -269,6 +420,18 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto flex-wrap">
+            <button
+              type="button"
+              onClick={handleToggleAlerts}
+              className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all ${
+                soundEnabled
+                  ? 'bg-emerald-50 text-[#008F35] hover:bg-emerald-100'
+                  : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
+              }`}
+            >
+              <Bell size={16} /> {soundEnabled ? 'Alerts On' : 'Muted'}
+            </button>
+
             <button
               onClick={fetchOrders}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-gray-100 text-gray-800 px-4 py-2.5 rounded-xl hover:bg-gray-200 font-bold text-xs sm:text-sm transition-all"
@@ -335,7 +498,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* STATUS FILTER PILLS */}
         <div className="flex gap-2 overflow-x-auto pb-2 mb-5 scrollbar-hide">
           {filterTabs.map((tab) => {
             const active = statusFilter === tab.key
@@ -376,10 +538,10 @@ export default function AdminDashboard() {
           </div>
         ) : (
           <>
-            {/* MOBILE CARD VIEW */}
             <div className="space-y-4 md:hidden">
               {filteredOrders.map((order) => {
-                const { cleanNotes, photoUrl } = extractAttachedPhoto(order)
+                const { cleanNotes, photoUrl, cancelReason } = parseOrderMeta(order)
+                const waitInfo = formatWaitTime(order.created_at, order.status)
                 const isPaid = order.payment_status === 'paid'
                 const serverFeeStr =
                   order.fee !== null && order.fee !== undefined && Number(order.fee) > 0
@@ -393,18 +555,31 @@ export default function AdminDashboard() {
                     key={order.id}
                     className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3.5"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Package size={16} className="text-[#009938]" />
                         <span className="font-black text-[#009938] text-base">{order.code}</span>
                       </div>
-                      <span
-                        className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase ${getStatusStyle(
-                          order.status
-                        )}`}
-                      >
-                        {order.status.replace('_', ' ')}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {waitInfo && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                              waitInfo.isDelayed
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-gray-100 text-gray-600'
+                            }`}
+                          >
+                            {waitInfo.label}
+                          </span>
+                        )}
+                        <span
+                          className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase ${getStatusStyle(
+                            order.status
+                          )}`}
+                        >
+                          {order.status.replace('_', ' ')}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="text-xs text-gray-700 space-y-1">
@@ -430,6 +605,12 @@ export default function AdminDashboard() {
                     {cleanNotes && (
                       <div className="text-xs text-gray-800 bg-amber-50 border border-amber-100 px-3 py-2 rounded-xl break-words">
                         📝 {cleanNotes}
+                      </div>
+                    )}
+
+                    {cancelReason && (
+                      <div className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-xl font-bold break-words">
+                        Reason: {cancelReason}
                       </div>
                     )}
 
@@ -551,7 +732,7 @@ export default function AdminDashboard() {
                       {order.status !== 'delivered' && order.status !== 'cancelled' && (
                         <button
                           type="button"
-                          onClick={() => updateStatus(order.id, 'cancelled')}
+                          onClick={() => openCancelModal(order)}
                           className="px-3 py-2.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100"
                         >
                           Cancel
@@ -573,7 +754,6 @@ export default function AdminDashboard() {
               })}
             </div>
 
-            {/* DESKTOP TABLE VIEW */}
             <div className="hidden md:block bg-white rounded-3xl shadow-lg shadow-green-900/5 border border-gray-100 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="min-w-full text-left text-sm text-gray-800">
@@ -593,7 +773,8 @@ export default function AdminDashboard() {
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {filteredOrders.map((order) => {
-                      const { cleanNotes, photoUrl } = extractAttachedPhoto(order)
+                      const { cleanNotes, photoUrl, cancelReason } = parseOrderMeta(order)
+                      const waitInfo = formatWaitTime(order.created_at, order.status)
                       const isPaid = order.payment_status === 'paid'
                       const serverFeeStr =
                         order.fee !== null && order.fee !== undefined && Number(order.fee) > 0
@@ -650,17 +831,35 @@ export default function AdminDashboard() {
                                   📝 {cleanNotes}
                                 </div>
                               )}
+                              {cancelReason && (
+                                <div className="mt-1 text-[11px] text-red-700 bg-red-50 border border-red-200 px-2 py-1 rounded-md max-w-[220px] font-bold break-words">
+                                  Reason: {cancelReason}
+                                </div>
+                              )}
                             </div>
                           </td>
 
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <span
-                              className={`px-3 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${getStatusStyle(
-                                order.status
-                              )}`}
-                            >
-                              {order.status.replace('_', ' ')}
-                            </span>
+                            <div className="flex flex-col gap-1 items-start">
+                              <span
+                                className={`px-3 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${getStatusStyle(
+                                  order.status
+                                )}`}
+                              >
+                                {order.status.replace('_', ' ')}
+                              </span>
+                              {waitInfo && (
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                    waitInfo.isDelayed
+                                      ? 'bg-red-100 text-red-700'
+                                      : 'bg-gray-100 text-gray-600'
+                                  }`}
+                                >
+                                  {waitInfo.label}
+                                </span>
+                              )}
+                            </div>
                           </td>
 
                           <td className="px-6 py-4 whitespace-nowrap">
@@ -798,7 +997,7 @@ export default function AdminDashboard() {
                             {order.status !== 'delivered' && order.status !== 'cancelled' && (
                               <button
                                 type="button"
-                                onClick={() => updateStatus(order.id, 'cancelled')}
+                                onClick={() => openCancelModal(order)}
                                 className="inline-flex items-center gap-1 bg-red-50 text-red-600 px-3 py-2 rounded-xl text-xs font-bold hover:bg-red-100 transition-colors"
                               >
                                 <Ban size={13} /> Cancel

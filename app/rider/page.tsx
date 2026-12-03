@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
+import { playAlertChime, requestBrowserAlertPermission, showBrowserAlert } from '@/lib/alerts'
+import { formatWaitTime, parseOrderMeta } from '@/lib/order-helpers'
+import OrderChat from './../components/OrderChat'
 import {
   Phone,
   LogOut,
@@ -15,20 +18,10 @@ import {
   ExternalLink,
   Check,
   X,
+  Bell,
 } from 'lucide-react'
 
 const QUICK_FEES = [40, 50, 60, 80]
-
-function extractAttachedPhoto(order: any): { cleanNotes: string; photoUrl: string | null } {
-  const rawNotes = typeof order?.notes === 'string' ? order.notes : ''
-  const match = rawNotes.match(/\[Attached Photo:\s*(https?:\/\/[^\]]+)\]/i)
-  const photoUrl = order?.order_proof_url || (match ? match[1].trim() : null)
-  const cleanNotes = rawNotes
-    .replace(/\[Attached Photo:\s*https?:\/\/[^\]]+\]/gi, '')
-    .trim()
-
-  return { cleanNotes, photoUrl }
-}
 
 export default function RiderDashboard() {
   const [user, setUser] = useState<any>(null)
@@ -37,9 +30,18 @@ export default function RiderDashboard() {
   const [savedFeeOrderId, setSavedFeeOrderId] = useState<number | null>(null)
   const [receiptPreviewUrl, setReceiptPreviewUrl] = useState<string | null>(null)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+  const [soundEnabled, setSoundEnabled] = useState(true)
   const [loading, setLoading] = useState(true)
+  const [, setNowTick] = useState(0)
   const focusedFeeOrderId = useRef<number | null>(null)
+  const hasLoadedOnceRef = useRef(false)
+  const knownOrderIdsRef = useRef<Set<number>>(new Set())
   const router = useRouter()
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick((t) => t + 1), 30000)
+    return () => clearInterval(timer)
+  }, [])
 
   const showNotice = (msg: string) => {
     setToastMsg(msg)
@@ -56,6 +58,26 @@ export default function RiderDashboard() {
     })
     const data = await res.json()
     if (data.orders) {
+      const incomingIds = new Set<number>(data.orders.map((o: any) => Number(o.id)))
+
+      if (hasLoadedOnceRef.current) {
+        const newlyAssigned = data.orders.filter(
+          (o: any) => !knownOrderIdsRef.current.has(Number(o.id))
+        )
+        if (newlyAssigned.length > 0) {
+          const first = newlyAssigned[0]
+          if (soundEnabled) playAlertChime()
+          showNotice(`New delivery assigned: ${first.code}`)
+          showBrowserAlert(
+            'G-Moves: New Delivery Assigned',
+            `${first.code} — Pickup at ${first.pickup_address}`
+          )
+        }
+      } else {
+        hasLoadedOnceRef.current = true
+      }
+
+      knownOrderIdsRef.current = incomingIds
       setOrders(data.orders)
       setFeeDrafts((prev) => {
         const next: Record<number, string> = {}
@@ -121,7 +143,19 @@ export default function RiderDashboard() {
       supabase.removeChannel(channel)
       clearInterval(interval)
     }
-  }, [user])
+  }, [user, soundEnabled])
+
+  const handleToggleAlerts = async () => {
+    const nextEnabled = !soundEnabled
+    setSoundEnabled(nextEnabled)
+    if (nextEnabled) {
+      await requestBrowserAlertPermission()
+      playAlertChime()
+      showNotice('Alerts enabled')
+    } else {
+      showNotice('Alerts muted')
+    }
+  }
 
   const updateStatus = async (orderId: number, orderCode: string, newStatus: string) => {
     const res = await fetch('/api/rider/orders', {
@@ -129,7 +163,7 @@ export default function RiderDashboard() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderId, status: newStatus }),
     })
-    if (res.ok) {
+    if (res.ok && user) {
       await fetchMyOrders(user.id)
       if (newStatus === 'picked_up') {
         showNotice(`${orderCode} marked as Picked Up`)
@@ -153,7 +187,7 @@ export default function RiderDashboard() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderId, fee: numericFee }),
     })
-    if (res.ok) {
+    if (res.ok && user) {
       setSavedFeeOrderId(orderId)
       showNotice(`Fee ₱${numericFee} saved for ${orderCode}`)
       setTimeout(() => {
@@ -185,7 +219,6 @@ export default function RiderDashboard() {
         </div>
       )}
 
-      {/* COMPACT GCASH RECEIPT MODAL */}
       {receiptPreviewUrl && (
         <div
           onClick={() => setReceiptPreviewUrl(null)}
@@ -225,7 +258,7 @@ export default function RiderDashboard() {
       )}
 
       <div className="max-w-md mx-auto">
-        <div className="flex justify-between items-center mb-6 bg-white/90 backdrop-blur-xl p-4 rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.06)] border border-white">
+        <div className="flex justify-between items-center mb-6 bg-white/90 backdrop-blur-xl p-4 rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.06)] border border-white gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/logo.png"
@@ -237,12 +270,27 @@ export default function RiderDashboard() {
               <p className="text-xs text-gray-500 font-medium truncate">{user?.email}</p>
             </div>
           </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-1.5 text-xs text-red-600 font-extrabold bg-red-50/80 hover:bg-red-100 px-3.5 py-2 rounded-xl transition-colors shrink-0"
-          >
-            <LogOut size={15} /> Logout
-          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleAlerts}
+              aria-label="Toggle sound alerts"
+              className={`p-2.5 rounded-xl text-xs font-extrabold transition-colors ${
+                soundEnabled
+                  ? 'bg-emerald-50 text-[#008F35] hover:bg-emerald-100'
+                  : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
+              }`}
+            >
+              <Bell size={16} />
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 text-xs text-red-600 font-extrabold bg-red-50/80 hover:bg-red-100 px-3 py-2 rounded-xl transition-colors"
+            >
+              <LogOut size={15} /> Logout
+            </button>
+          </div>
         </div>
 
         {orders.length === 0 ? (
@@ -256,7 +304,8 @@ export default function RiderDashboard() {
         ) : (
           <div className="space-y-5">
             {orders.map((order) => {
-              const { cleanNotes, photoUrl } = extractAttachedPhoto(order)
+              const { cleanNotes, photoUrl } = parseOrderMeta(order)
+              const waitInfo = formatWaitTime(order.created_at, order.status)
               const receiptUrl = order?.proof_url || null
               const serverFeeStr =
                 order.fee !== null && order.fee !== undefined && Number(order.fee) > 0
@@ -287,18 +336,30 @@ export default function RiderDashboard() {
                         </span>
                         <h2 className="font-black text-2xl text-gray-900">{order.code}</h2>
                       </div>
-                      <span
-                        className={`text-[10px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider shrink-0 ${
-                          order.status === 'assigned'
-                            ? 'bg-orange-100 text-[#FF7A00]'
-                            : 'bg-emerald-100 text-[#008F35]'
-                        }`}
-                      >
-                        {order.status.replace('_', ' ')}
-                      </span>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span
+                          className={`text-[10px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider ${
+                            order.status === 'assigned'
+                              ? 'bg-orange-100 text-[#FF7A00]'
+                              : 'bg-emerald-100 text-[#008F35]'
+                          }`}
+                        >
+                          {order.status.replace('_', ' ')}
+                        </span>
+                        {waitInfo && (
+                          <span
+                            className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                              waitInfo.isDelayed
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-gray-100 text-gray-600'
+                            }`}
+                          >
+                            {waitInfo.label}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    {/* COMPACT PAYMENT & GCASH RECEIPT ROW (LIKE ADMIN SIDE) */}
                     {(order.payment_method === 'gcash' || receiptUrl) && (
                       <div className="flex items-center gap-2 flex-wrap mb-4">
                         {order.payment_method === 'gcash' && (
@@ -453,6 +514,14 @@ export default function RiderDashboard() {
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    <div className="mb-4">
+                      <OrderChat
+                        orderCode={order.code}
+                        role="rider"
+                        senderLabel={user?.email?.split('@')[0] || 'Rider'}
+                      />
                     </div>
 
                     {order.status === 'assigned' && (
