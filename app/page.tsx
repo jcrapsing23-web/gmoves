@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
+import { STORE_MENUS, detectStoreMenu, type MenuItem } from '@/lib/menus'
 import {
   User, Phone, MapPin, Store, CreditCard, FileText,
   CheckCircle2, History, Search, ChevronRight,
   MessageCircle, Home as HomeIcon, ShoppingBag, Plus, Sparkles, X, Camera, Image as ImageIcon, Trash2,
-  UtensilsCrossed, ExternalLink, Building2, Compass, Tag
+  UtensilsCrossed, ExternalLink, Building2, Compass, Tag, ChevronDown, ChevronUp
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -21,7 +22,7 @@ type DeliveryType = {
   subColor: string
 }
 
-const QUICK_PICKUPS = ['Jollibee', 'LCC', 'Mercury / Pharmacy', 'Public Market']
+ const QUICK_PICKUPS = ['LCC', 'Mercury / Pharmacy', 'Public Market']
 const FOODHUB_MENU_URL = 'https://www.facebook.com/share/1E7sAnAtMh/?mibextid=wwXIfr'
 
 export default function Home() {
@@ -32,6 +33,9 @@ export default function Home() {
   })
   const [foodItems, setFoodItems] = useState('')
   const [needMenuCheck, setNeedMenuCheck] = useState(false)
+  const [selectedStoreKey, setSelectedStoreKey] = useState<'jollibee' | 'mang_inasal' | 'mcdonalds'>('jollibee')
+  const [selectedCategory, setSelectedCategory] = useState<string>('All')
+  const [showMenuPicker, setShowMenuPicker] = useState(true)
   const [file, setFile] = useState<File | null>(null)
   const [riderPhoto, setRiderPhoto] = useState<File | null>(null)
   const [riderPhotoPreview, setRiderPhotoPreview] = useState<string | null>(null)
@@ -68,6 +72,49 @@ export default function Home() {
     setRiderPhotoPreview(objectUrl)
     return () => URL.revokeObjectURL(objectUrl)
   }, [riderPhoto])
+
+  useEffect(() => {
+    const matched = detectStoreMenu(formData.pickup_address)
+    if (matched) {
+      setSelectedStoreKey(matched.key)
+      setSelectedCategory('All')
+      setShowMenuPicker(true)
+    }
+  }, [formData.pickup_address])
+
+  const activeStoreMenu = useMemo(
+    () => STORE_MENUS.find((m) => m.key === selectedStoreKey) || STORE_MENUS[0],
+    [selectedStoreKey]
+  )
+
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(activeStoreMenu.items.map((i) => i.category)))
+    return ['All', ...unique]
+  }, [activeStoreMenu])
+
+  const visibleMenuItems = useMemo(() => {
+    if (selectedCategory === 'All') return activeStoreMenu.items
+    return activeStoreMenu.items.filter((i) => i.category === selectedCategory)
+  }, [activeStoreMenu, selectedCategory])
+
+  const handleAddMenuItem = (item: MenuItem) => {
+    const lineLabel = `${item.name} (${item.priceLabel})`
+    setFoodItems((prev) => {
+      const trimmed = prev.trim()
+      if (!trimmed) return `1x ${lineLabel}`
+
+      const lines = trimmed.split('\n')
+      const matchIndex = lines.findIndex((line) => line.includes(lineLabel))
+      if (matchIndex !== -1) {
+        const qtyMatch = lines[matchIndex].match(/^(\d+)x\s+/)
+        const nextQty = qtyMatch ? Number(qtyMatch[1]) + 1 : 2
+        lines[matchIndex] = `${nextQty}x ${lineLabel}`
+        return lines.join('\n')
+      }
+
+      return `${trimmed}\n1x ${lineLabel}`
+    })
+  }
 
   const uploadToProofsBucket = async (selectedFile: File, prefix: string) => {
     const rawExt = selectedFile.name.split('.').pop() || 'jpg'
@@ -311,7 +358,7 @@ export default function Home() {
             <Search size={18} className="text-[#00A83E] shrink-0" />
             <input
               type="text"
-              placeholder="Search store (e.g., Jollibee, LCC)..."
+              placeholder="Search store (e.g., Jollibee, Mang Inasal, McDo)..."
               className="flex-1 bg-transparent outline-none text-gray-800 placeholder:text-gray-400 text-sm font-medium py-2"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -518,34 +565,35 @@ export default function Home() {
                   <Store size={19} className="absolute left-4 top-3.5 text-[#00A83E]" />
                   <input
                     type="text"
-                    placeholder="Store / Pickup Location (e.g. Jollibee, FoodHub)"
+                    placeholder="Store / Pickup Location (e.g. Jollibee, Mang Inasal, McDo)"
                     required
                     className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#00A83E] focus:bg-white transition-all text-sm"
                     value={formData.pickup_address}
                     onChange={(e) => setFormData({ ...formData, pickup_address: e.target.value })}
                   />
                 </div>
-                <div className="flex gap-1.5 overflow-x-auto pt-2 scrollbar-hide">
-                  {QUICK_PICKUPS.map((spot) => (
-                    <button
-                      key={spot}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, pickup_address: spot })}
-                      className="shrink-0 text-[11px] font-bold bg-gray-100 hover:bg-emerald-50 text-gray-700 hover:text-[#008F35] border border-gray-200/80 px-2.5 py-1 rounded-full transition-colors"
-                    >
-                      {spot}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* DEDICATED FOODHUB / MENU HELPER & FOOD ITEMS FIELD */}
+                {formData.type !== 'food' && (
+                  <div className="flex gap-1.5 overflow-x-auto pt-2 scrollbar-hide">
+                    {QUICK_PICKUPS.map((spot) => (
+                      <button
+                        key={spot}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, pickup_address: spot })}
+                        className="shrink-0 text-[11px] font-bold bg-gray-100 hover:bg-emerald-50 text-gray-700 hover:text-[#008F35] border border-gray-200/80 px-2.5 py-1 rounded-full transition-colors"
+                      >
+                        {spot}
+                      </button>
+                    ))}
+                  </div>
+                )}
+             </div>
+              {/* IN-APP MENU PICKER + FOOD ITEMS FIELD */}
               {formData.type === 'food' && (
                 <div className="bg-amber-50/75 border border-amber-200/80 rounded-2xl p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-950">
                       <UtensilsCrossed size={15} className="text-[#D96500]" />
-                      <span>Food Order & Menu</span>
+                      <span>Food Order & In-App Menu</span>
                     </div>
                     <a
                       href={FOODHUB_MENU_URL}
@@ -553,17 +601,95 @@ export default function Home() {
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#D96500] bg-white hover:bg-amber-100/70 border border-amber-200 px-2.5 py-1 rounded-full shadow-2xs transition-colors"
                     >
-                      <span>View Menu on FB</span>
+                      <span>FB Menu</span>
                       <ExternalLink size={11} />
                     </a>
                   </div>
 
-                  <p className="text-[11px] text-amber-900/80 leading-snug">
-                    Not sure about the prices or available dishes? Check the menu on Facebook or tap below so our team/rider can confirm prices first.
-                  </p>
+                  {/* STORE TABS (Jollibee / Mang Inasal / McDonald's) */}
+                  <div className="bg-white/90 border border-amber-200/80 rounded-xl p-2.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
+                        {STORE_MENUS.map((store) => {
+                          const isSelected = store.key === selectedStoreKey
+                          return (
+                            <button
+                              key={store.key}
+                              type="button"
+                              onClick={() => {
+                                setSelectedStoreKey(store.key)
+                                setSelectedCategory('All')
+                                setShowMenuPicker(true)
+                                setFormData((prev) => ({ ...prev, pickup_address: store.name }))
+                              }}
+                              className={`shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-lg transition-colors ${
+                                isSelected
+                                  ? 'bg-[#D96500] text-white'
+                                  : 'bg-amber-50 text-amber-950 hover:bg-amber-100'
+                              }`}
+                            >
+                              {store.name}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowMenuPicker((v) => !v)}
+                        className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-amber-900 shrink-0 px-1.5 py-1"
+                      >
+                        <span>{showMenuPicker ? 'Hide' : 'Menu'}</span>
+                        {showMenuPicker ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                      </button>
+                    </div>
+
+                    {showMenuPicker && (
+                      <>
+                        <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
+                          {categories.map((cat) => (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => setSelectedCategory(cat)}
+                              className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
+                                selectedCategory === cat
+                                  ? 'bg-amber-900 text-white border-amber-900'
+                                  : 'bg-white text-gray-600 border-gray-200 hover:bg-amber-50'
+                              }`}
+                            >
+                              {cat}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="max-h-40 overflow-y-auto space-y-1 pr-0.5">
+                          {visibleMenuItems.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleAddMenuItem(item)}
+                              className="w-full flex items-center justify-between gap-2 text-left bg-gray-50/90 hover:bg-emerald-50 border border-gray-200/70 hover:border-emerald-300 px-2.5 py-1.5 rounded-lg transition-colors"
+                            >
+                              <span className="text-[11px] font-bold text-gray-800 leading-snug">
+                                {item.name}
+                              </span>
+                              <span className="text-[11px] font-black text-[#008F35] shrink-0">
+                                + {item.priceLabel}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+
+                        <p className="text-[10px] text-gray-500 font-medium">
+                          Tap an item to add it to your list (tap again to add +1). Prices are reference estimates.
+                        </p>
+                      </>
+                    )}
+                  </div>
 
                   <textarea
-                    rows={2}
+                    rows={3}
                     required={!needMenuCheck}
                     placeholder="List your food order & quantities (e.g. 2x Chickenjoy w/ rice, 1x Halo-Halo)"
                     className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#D96500] transition-all resize-none text-sm leading-relaxed"
