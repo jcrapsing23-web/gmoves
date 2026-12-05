@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
-import { STORE_MENUS, detectStoreMenu, type MenuItem } from '@/lib/menus'
+import { STORE_MENUS, detectStoreMenu, type StoreMenu, type MenuItem } from '@/lib/menus'
 import {
   User, Phone, MapPin, Store, CreditCard, FileText,
   CheckCircle2, History, Search, ChevronRight,
   MessageCircle, Home as HomeIcon, ShoppingBag, Plus, Sparkles, X, Camera, Image as ImageIcon, Trash2,
-  UtensilsCrossed, ExternalLink, Building2, Compass, Tag, ChevronDown, ChevronUp
+  UtensilsCrossed, ExternalLink, Building2, Compass, Tag, ChevronDown, ChevronUp, Copy, Check
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -22,8 +22,10 @@ type DeliveryType = {
   subColor: string
 }
 
- const QUICK_PICKUPS = ['LCC', 'Mercury / Pharmacy', 'Public Market']
+const QUICK_PICKUPS = ['LCC', 'Mercury / Pharmacy', 'Public Market']
 const FOODHUB_MENU_URL = 'https://www.facebook.com/share/1E7sAnAtMh/?mibextid=wwXIfr'
+const GMOVES_PHONE = '09061436748'
+const GMOVES_PHONE_DISPLAY = '0906 143 6748'
 
 export default function Home() {
   const [formData, setFormData] = useState({
@@ -33,7 +35,7 @@ export default function Home() {
   })
   const [foodItems, setFoodItems] = useState('')
   const [needMenuCheck, setNeedMenuCheck] = useState(false)
-  const [selectedStoreKey, setSelectedStoreKey] = useState<'jollibee' | 'mang_inasal' | 'mcdonalds'>('jollibee')
+  const [selectedStoreKey, setSelectedStoreKey] = useState<StoreMenu['key']>('jollibee')
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
   const [showMenuPicker, setShowMenuPicker] = useState(true)
   const [file, setFile] = useState<File | null>(null)
@@ -44,10 +46,24 @@ export default function Home() {
   const [formError, setFormError] = useState<string | null>(null)
   const [showToast, setShowToast] = useState<{ type: 'success' | 'error', msg: string } | null>(null)
   const [recentOrders, setRecentOrders] = useState<string[]>([])
+  const [copiedPhone, setCopiedPhone] = useState(false)
 
   const [showForm, setShowForm] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [showCoverageBanner, setShowCoverageBanner] = useState(false)
+
+  const handleCopyGmovesNumber = async () => {
+    try {
+      await navigator.clipboard.writeText(GMOVES_PHONE)
+      setCopiedPhone(true)
+      setShowToast({ type: 'success', msg: `Copied GMOVES number: ${GMOVES_PHONE}` })
+      setTimeout(() => setCopiedPhone(false), 2500)
+      setTimeout(() => setShowToast(null), 3000)
+    } catch {
+      setShowToast({ type: 'error', msg: `Number: ${GMOVES_PHONE}` })
+      setTimeout(() => setShowToast(null), 3000)
+    }
+  }
 
   useEffect(() => {
     const link = document.createElement('link')
@@ -393,7 +409,7 @@ export default function Home() {
         </div>
 
         {/* 3D GLOSSY SERVICE GRID */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 mb-5">
           {deliveryTypes.map((t) => (
             <button
               key={t.id}
@@ -429,6 +445,41 @@ export default function Home() {
           ))}
         </div>
 
+        {/* GMOVES OFFICIAL NUMBER & GCASH BAR */}
+        <div className="mb-5 bg-white/95 backdrop-blur-md rounded-3xl p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.05),inset_0_1px_2px_rgba(255,255,255,0.9)] border border-emerald-100 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#009938] shrink-0">
+              <Phone size={18} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+                GMOVES Hotline / GCash
+              </p>
+              <p className="text-sm font-black text-gray-900 tracking-tight select-all">
+                {GMOVES_PHONE_DISPLAY}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyGmovesNumber}
+              className="inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-[#008F35] border border-emerald-200 text-xs font-extrabold px-3 py-2 rounded-xl transition-colors cursor-pointer"
+            >
+              {copiedPhone ? <Check size={14} /> : <Copy size={14} />}
+              <span>{copiedPhone ? 'Copied' : 'Copy'}</span>
+            </button>
+            <a
+              href={`tel:${GMOVES_PHONE}`}
+              className="inline-flex items-center gap-1 bg-[#009938] hover:bg-[#008230] text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-xs transition-colors"
+            >
+              <Phone size={13} />
+              <span>Call</span>
+            </a>
+          </div>
+        </div>
+
         {/* RECENT ORDERS CARD */}
         {recentOrders.length > 0 && (
           <div className="mb-6 bg-white/95 backdrop-blur-md rounded-3xl p-4 shadow-[0_8px_24px_rgba(0,0,0,0.06),inset_0_1px_2px_rgba(255,255,255,0.9)] border border-white">
@@ -458,13 +509,13 @@ export default function Home() {
       </div>
 
       {/* 3D GLOSSY FLOATING DOCK + LIGHT GLOSSY CENTER CIRCLE */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md">
-        <div className="relative bg-gradient-to-b from-white via-[#FAFDFB] to-[#EEF6F0] backdrop-blur-xl border-t-2 border-white border-b-2 border-b-white/90 shadow-[0_12px_28px_rgba(16,168,70,0.16),inset_0_2px_4px_rgba(255,255,255,1)] rounded-[32px] px-3 py-2 flex items-center justify-between">
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md">
+        <div className="relative bg-gradient-to-b from-white via-[#FAFDFB] to-[#EEF6F0] backdrop-blur-xl border-t-2 border-white border-b-2 border-b-white/90 shadow-[0_12px_28px_rgba(16,168,70,0.16),inset_0_2px_4px_rgba(255,255,255,1)] rounded-[32px] px-2.5 py-2 flex items-center justify-between">
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="flex-1 flex flex-col items-center justify-center py-1 text-[#009938] active:translate-y-[1px] transition-transform"
           >
-            <HomeIcon size={21} strokeWidth={2.5} />
+            <HomeIcon size={20} strokeWidth={2.5} />
             <span className="text-[10px] font-extrabold mt-1">Home</span>
           </button>
 
@@ -472,7 +523,7 @@ export default function Home() {
             href="/track"
             className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 active:translate-y-[1px] transition-all"
           >
-            <ShoppingBag size={21} strokeWidth={2.1} />
+            <ShoppingBag size={20} strokeWidth={2.1} />
             <span className="text-[10px] font-bold mt-1">Track</span>
           </Link>
 
@@ -491,17 +542,14 @@ export default function Home() {
             </button>
           </div>
 
-          <button
-            onClick={() => {
-              setFormData({ ...formData, type: 'pasuyo' })
-              setFormError(null)
-              setShowForm(true)
-            }}
-            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 active:translate-y-[1px] transition-all"
+          <a
+            href={`tel:${GMOVES_PHONE}`}
+            aria-label={`Call GMOVES ${GMOVES_PHONE}`}
+            className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-[#009938] active:translate-y-[1px] transition-all"
           >
-            <Sparkles size={21} strokeWidth={2.1} />
-            <span className="text-[10px] font-bold mt-1">Pasuyo</span>
-          </button>
+            <Phone size={20} strokeWidth={2.1} />
+            <span className="text-[10px] font-bold mt-1">Call</span>
+          </a>
 
           <a
             href="https://m.me/102305574880806"
@@ -509,7 +557,7 @@ export default function Home() {
             rel="noreferrer"
             className="flex-1 flex flex-col items-center justify-center py-1 text-gray-500 hover:text-gray-800 active:translate-y-[1px] transition-all"
           >
-            <MessageCircle size={21} strokeWidth={2.1} />
+            <MessageCircle size={20} strokeWidth={2.1} />
             <span className="text-[10px] font-bold mt-1">Help</span>
           </a>
         </div>
@@ -586,7 +634,8 @@ export default function Home() {
                     ))}
                   </div>
                 )}
-             </div>
+              </div>
+
               {/* IN-APP MENU PICKER + FOOD ITEMS FIELD */}
               {formData.type === 'food' && (
                 <div className="bg-amber-50/75 border border-amber-200/80 rounded-2xl p-3.5 space-y-3">
@@ -606,7 +655,7 @@ export default function Home() {
                     </a>
                   </div>
 
-                  {/* STORE TABS (Jollibee / Mang Inasal / McDonald's) */}
+                  {/* STORE TABS */}
                   <div className="bg-white/90 border border-amber-200/80 rounded-xl p-2.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
@@ -885,16 +934,40 @@ export default function Home() {
               </div>
 
               {formData.payment_method === 'gcash' && (
-                <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-100">
-                  <label className="block text-xs font-extrabold text-blue-800 mb-2 uppercase tracking-wider">
-                    Upload GCash Receipt
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setFile(e.target.files?.[0] || null)}
-                    className="block w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer"
-                  />
+                <div className="bg-blue-50/80 p-4 rounded-2xl border border-blue-200/80 space-y-3">
+                  <div className="flex items-center justify-between gap-2 bg-white p-3 rounded-xl border border-blue-200">
+                    <div>
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">
+                        Send GCash Payment To
+                      </p>
+                      <p className="text-base font-black text-gray-900 tracking-wide select-all">
+                        {GMOVES_PHONE}
+                      </p>
+                      <p className="text-[10px] text-gray-500 font-medium">
+                        GMOVES Official GCash Number
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyGmovesNumber}
+                      className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-xs transition-colors shrink-0 cursor-pointer"
+                    >
+                      {copiedPhone ? <Check size={14} /> : <Copy size={14} />}
+                      <span>{copiedPhone ? 'Copied!' : 'Copy Number'}</span>
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-extrabold text-blue-800 mb-2 uppercase tracking-wider">
+                      Upload GCash Receipt
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setFile(e.target.files?.[0] || null)}
+                      className="block w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer"
+                    />
+                  </div>
                 </div>
               )}
 
